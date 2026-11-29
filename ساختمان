@@ -1,1 +1,3516 @@
+```html
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>کارتابل مدیریت ساختمان</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Vazirmatn', 'Tahoma', 'sans-serif'],
+          },
+          colors: {
+            cream: '#FAF7F0',
+            ivory: '#F7F3EA',
+            forest: {
+              DEFAULT: '#0F5132',
+              dark: '#14532D',
+              soft: '#E6F0EC',
+            },
+            amber: {
+              brand: '#F59E0B',
+              deep: '#D97706',
+              light: '#FEF3C7',
+            },
+            warmborder: '#EAE3D2',
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #FAF7F0;
+      color: #1F2937;
+      font-family: 'Vazirmatn', Tahoma, sans-serif;
+      overflow-x: hidden;
+    }
+
+    /* Subtle scrollbar for tables/modals */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #F7F3EA;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #D6CEBC;
+      border-radius: 9999px;
+    }
+
+    .card-surface {
+      background-color: #FFFFFF;
+      border: 1px solid #EAE3D2;
+      border-radius: 18px;
+      box-shadow: 0 2px 10px rgba(20, 83, 45, 0.03);
+    }
+
+    .card-soft {
+      background-color: #F7F3EA;
+      border: 1px solid #EAE3D2;
+      border-radius: 16px;
+    }
+
+    .btn-forest {
+      background-color: #0F5132;
+      color: #FFFFFF;
+      transition: all 0.18s ease;
+    }
+    .btn-forest:hover {
+      background-color: #14532D;
+    }
+
+    .btn-amber {
+      background-color: #F59E0B;
+      color: #FFFFFF;
+      transition: all 0.18s ease;
+    }
+    .btn-amber:hover {
+      background-color: #D97706;
+    }
+
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out forwards;
+    }
+
+    @keyframes toastSlide {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+  </style>
+</head>
+<body class="bg-cream text-gray-800 antialiased pb-24">
+  <!-- Main App Shell -->
+  <div id="app" class="min-h-screen flex flex-col max-w-2xl mx-auto bg-cream relative shadow-sm">
+    <!-- Top Header -->
+    <header class="sticky top-0 z-30 bg-[#FAF7F0]/95 backdrop-blur-md border-b border-warmborder px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <button id="btn-open-menu" type="button" onclick="openDrawer('menu')" aria-label="منو"
+          class="w-10 h-10 rounded-full bg-white border border-warmborder flex items-center justify-center text-forest-dark hover:bg-ivory transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <button type="button" onclick="navigateTo('dashboard')" class="flex items-center gap-2 text-right">
+          <div class="w-9 h-9 rounded-xl bg-forest-soft border border-forest/15 flex items-center justify-center text-forest-dark font-bold text-sm">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+            </svg>
+          </div>
+          <div>
+            <div class="text-xs font-bold text-forest-dark leading-tight" id="header-building-title">ساختمان ثبت نشده</div>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span class="text-[11px] text-gray-500">کارتابل مدیریت ساختمان</span>
+            <span id="firebase-status-badge" onclick="openModal('firebase-config')" title="تنظیمات فایربیس"
+              class="cursor-pointer inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-ivory border border-warmborder text-gray-700 hover:bg-forest-soft hover:text-forest-dark transition">
+              <span id="firebase-status-dot" class="w-1.5 h-1.5 rounded-full bg-gray-400"></span>
+              <span id="firebase-status-text">آفلاین</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Action Icons -->
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="openModal('building-manager')" title="مدیریت ساختمان"
+          class="w-9 h-9 rounded-full bg-white border border-warmborder flex items-center justify-center text-forest-dark hover:bg-ivory transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5" />
+          </svg>
+        </button>
+
+        <button type="button" onclick="navigateTo('dashboard')" title="داشبورد"
+          class="w-9 h-9 rounded-full bg-white border border-warmborder flex items-center justify-center text-forest-dark hover:bg-ivory transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+        </button>
+
+        <button type="button" onclick="openModal('notifications')" title="اعلان‌ها و تنظیم متن بنر"
+          class="w-9 h-9 rounded-full bg-white border border-warmborder flex items-center justify-center text-forest-dark hover:bg-ivory transition relative">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+          </svg>
+        </button>
+
+        <button type="button" onclick="openModal('profile')" title="پروفایل کاربر و مدیریت حساب"
+          class="w-9 h-9 rounded-full bg-amber-light border border-amber-brand/40 flex items-center justify-center text-amber-deep hover:bg-amber-brand/20 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+          </svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Dynamic Page Content -->
+    <main id="main-content" class="flex-1 px-4 py-4 space-y-4"></main>
+
+    <!-- Bottom Navigation Bar (5 items matching screenshots) -->
+    <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-2xl z-30 bg-white border-t border-warmborder px-2 py-1.5 shadow-[0_-4px_16px_rgba(0,0,0,0.04)]">
+      <div class="grid grid-cols-5 gap-1 text-center">
+        <button type="button" id="nav-invoice-sales" onclick="openModal('split-invoice')"
+          class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-ivory transition">
+          <svg class="w-5 h-5 mb-0.5 text-forest-dark" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+          </svg>
+          <span class="text-[11px] font-medium leading-tight">تسهیم / فاکتور</span>
+        </button>
+
+        <button type="button" id="nav-receipt" onclick="openModal('receipt-form')"
+          class="flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-ivory transition">
+          <svg class="w-5 h-5 mb-0.5 text-forest-dark" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+          </svg>
+          <span class="text-[11px] font-medium leading-tight">ثبت دریافتی</span>
+        </button>
+
+        <button type="button" id="nav-units" onclick="navigateTo('units')"
+          class="nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-ivory transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+          <span class="text-[11px] font-semibold leading-tight">واحدها</span>
+        </button>
+
+        <button type="button" id="nav-purchase" onclick="navigateTo('purchases')"
+          class="nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-ivory transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
+          </svg>
+          <span class="text-[11px] font-medium leading-tight">فاکتور خرید</span>
+        </button>
+
+        <button type="button" id="nav-payments" onclick="navigateTo('payments')"
+          class="nav-item flex flex-col items-center justify-center py-1.5 px-1 rounded-xl text-gray-600 hover:bg-ivory transition">
+          <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z" />
+          </svg>
+          <span class="text-[11px] font-medium leading-tight">ثبت پرداختی</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Slide-out Navigation Drawer -->
+    <div id="drawer-backdrop" onclick="closeDrawer()" class="fixed inset-0 bg-black/40 z-40 hidden"></div>
+    <aside id="side-drawer" class="fixed top-0 right-0 h-full w-72 max-w-[85vw] bg-white z-50 border-l border-warmborder shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col">
+      <div class="p-4 bg-ivory border-b border-warmborder flex items-center justify-between">
+        <div>
+          <div class="text-sm font-extrabold text-forest-dark">منوی کارتابل مدیریت</div>
+          <div class="text-xs text-gray-500 mt-0.5" id="drawer-building-name">ساختمان تنظیم نشده</div>
+        </div>
+        <button type="button" onclick="closeDrawer()" class="w-8 h-8 rounded-full bg-white border border-warmborder flex items-center justify-center text-gray-600">
+          ✕
+        </button>
+      </div>
+      <div class="p-3 space-y-1 flex-1 overflow-y-auto text-sm">
+        <button type="button" onclick="navigateTo('dashboard'); closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>🏠</span> <span>خلاصه وضعیت ساختمان</span>
+        </button>
+        <button type="button" onclick="navigateTo('units'); closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>🏢</span> <span>مدیریت واحدهای ساختمان</span>
+        </button>
+        <button type="button" onclick="navigateTo('payments'); closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>💳</span> <span>پرداخت‌های ساختمان</span>
+        </button>
+        <button type="button" onclick="navigateTo('purchases'); closeDrawer();" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>🧾</span> <span>فاکتورهای خرید</span>
+        </button>
+        <button type="button" onclick="closeDrawer(); openModal('receipt-form');" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>💰</span> <span>ثبت دریافتی جدید</span>
+        </button>
+        <button type="button" onclick="closeDrawer(); openModal('split-invoice');" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>🧮</span> <span>تقسیم مبلغ بین واحدها</span>
+        </button>
+        <button type="button" onclick="closeDrawer(); openModal('building-manager');" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>🏗️</span> <span>افزودن / انتخاب ساختمان</span>
+        </button>
+        <button type="button" onclick="closeDrawer(); openModal('profile');" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-ivory text-right font-medium text-gray-800">
+          <span>👤</span> <span>پروفایل کاربر و مدیریت حساب</span>
+        </button>
+        <div class="pt-2 border-t border-warmborder space-y-1.5">
+          <button type="button" onclick="closeDrawer(); openModal('firebase-config');" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-amber-light/70 border border-amber-brand/40 text-amber-deep text-xs font-extrabold">
+            <span>تنظیمات فایربیس</span>
+            <span>🔥</span>
+          </button>
+          <button type="button" onclick="closeDrawer(); openModal('export-state');" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-forest-soft text-forest-dark text-xs font-bold">
+            <span>خروجی JSON و دریافت فایل HTML</span>
+            <span>📋</span>
+          </button>
+          <button type="button" onclick="closeDrawer(); openModal('reset-confirm');" class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl bg-red-50 text-red-700 border border-red-200 text-xs font-bold">
+            <span>پاکسازی پیش‌فرض‌ها و صفر کردن</span>
+            <span>🗑️</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Generic Modal Container -->
+    <div id="modal-backdrop" onclick="closeModal()" class="fixed inset-0 bg-black/45 z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+      <div id="modal-card" onclick="event.stopPropagation()" class="bg-white w-full sm:max-w-lg max-h-[90vh] rounded-t-3xl sm:rounded-2xl border border-warmborder shadow-2xl flex flex-col overflow-hidden">
+        <div id="modal-header" class="px-4 py-3.5 bg-ivory border-b border-warmborder flex items-center justify-between">
+          <h3 id="modal-title" class="text-base font-extrabold text-forest-dark"></h3>
+          <button type="button" onclick="closeModal()" class="w-8 h-8 rounded-full bg-white border border-warmborder flex items-center justify-center text-gray-600 hover:bg-gray-100">
+            ✕
+          </button>
+        </div>
+        <div id="modal-body" class="p-4 overflow-y-auto space-y-4 flex-1"></div>
+      </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-[92%] max-w-md pointer-events-none"></div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * STATE ARCHITECTURE & ZERO-DEFAULT INITIALIZATION
+     * All numbers, balances, units, payments, invoices, debtors, and reminders
+     * initialize at 0 / empty so the admin starts with a clean slate for their
+     * own building. No demo/other-building data is embedded.
+     * =========================================================================
+     */
+    const STORAGE_KEY = 'BUILDING_ADMIN_PANEL_V1';
+    const FIREBASE_CONFIG_KEY = 'BUILDING_ADMIN_FIREBASE_CONFIG_V1';
+
+    function createCleanState() {
+      return {
+        // Active building configuration (starts empty until user adds a building)
+        activeBuildingId: null,
+        buildings: [],
+
+        // Configurable top alert banner (replaces hardcoded "۳۴ مستاجر فعال...")
+        bannerConfig: {
+          enabled: false,
+          text: '',
+          subtext: '',
+          actionLabel: 'مشاهده واحدها',
+          actionTarget: 'units'
+        },
+
+        // Financial accounts & balances (all zeroed by default)
+        finances: {
+          debtTotal: 0,
+          pendingBank: 0,
+          cashboxBalance: 0,
+          bankBalance: 0,
+          pendingReviewCount: 0,
+          smsCredit: 0,
+          todayRemindersCount: 0,
+          overdueRemindersCount: 0,
+          uncompletedRemindersCount: 0,
+          nextReminderTitle: '',
+          nextReminderTime: '',
+          monthlyFlow: [
+            { month: 'مهر', income: 0, expense: 0, receipt: 0 },
+            { month: 'آبان', income: 0, expense: 0, receipt: 0 },
+            { month: 'آذر', income: 0, expense: 0, receipt: 0 },
+            { month: 'دی', income: 0, expense: 0, receipt: 0 },
+            { month: 'بهمن', income: 0, expense: 0, receipt: 0 },
+            { month: 'اسفند', income: 0, expense: 0, receipt: 0 }
+          ]
+        },
+
+        // Units list (starts completely empty -> 0 units)
+        units: [],
+
+        // Payments list (starts completely empty -> 0 items)
+        payments: [],
+
+        // Purchase invoices list (starts completely empty -> 0 items)
+        purchases: [],
+
+        // Receipts list (starts completely empty -> 0 items)
+        receipts: [],
+
+        // Reminders list (starts completely empty -> 0 items)
+        reminders: [],
+
+        // Admin profile & account settings
+        profile: {
+          fullName: 'مدیر ساختمان',
+          phone: '',
+          nationalId: '',
+          role: 'مدیر اصلی ساختمان',
+          email: '',
+          preferences: {
+            currencyLabel: 'ریال',
+            autoCalcDebt: true,
+            enableMemberPortalSync: false,
+            baleSmsEnabled: false // Disabled by default as requested (no Bale SMS license yet)
+          },
+          sessions: [
+            { id: 'sess-current', device: 'مرورگر فعلی - کارتابل مدیریت', location: 'نشست فعال', active: true }
+          ],
+          activities: [],
+          minutesHistory: []
+        }
+      };
+    }
+
+    let state = loadState();
+    let currentRoute = 'dashboard';
+    let paymentFilter = { query: '', method: 'ALL', recipientType: 'ALL', open: false };
+    let purchaseFilter = { query: '', invoiceType: 'ALL', open: false };
+    let unitFilter = { query: '', tab: 'ALL' };
+    let selectedPaymentIds = new Set();
+    let selectedPurchaseIds = new Set();
+
+    // Firebase runtime bridge (loaded via ES module script below when configured)
+    let firebaseRuntime = {
+      connected: false,
+      userId: null,
+      appId: 'building-admin-panel',
+      error: null,
+      lastConfig: loadSavedFirebaseConfig(),
+      syncStateToCloud: async () => false,
+      reconnect: async () => false,
+      disconnect: async () => {}
+    };
+
+    function loadSavedFirebaseConfig() {
+      try {
+        const envCfg = (typeof __firebase_config !== 'undefined' && __firebase_config)
+          ? (typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config)
+          : null;
+        if (envCfg && envCfg.projectId) return envCfg;
+
+        const saved = localStorage.getItem(FIREBASE_CONFIG_KEY);
+        return saved ? JSON.parse(saved) : null;
+      } catch (err) {
+        console.error('Error loading Firebase config:', err);
+        return null;
+      }
+    }
+
+    function saveFirebaseConfigToStorage(cfg) {
+      try {
+        if (cfg && cfg.projectId) {
+          localStorage.setItem(FIREBASE_CONFIG_KEY, JSON.stringify(cfg));
+        } else {
+          localStorage.removeItem(FIREBASE_CONFIG_KEY);
+        }
+      } catch (err) {
+        console.error('Error saving Firebase config:', err);
+      }
+    }
+
+    function updateFirebaseStatusUi() {
+      const badge = document.getElementById('firebase-status-badge');
+      const dot = document.getElementById('firebase-status-dot');
+      const text = document.getElementById('firebase-status-text');
+      if (!badge || !dot || !text) return;
+
+      if (firebaseRuntime.connected) {
+        badge.className = 'cursor-pointer inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest-soft border border-forest/30 text-forest-dark transition';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse';
+        text.textContent = 'آنلاین';
+      } else {
+        badge.className = 'cursor-pointer inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-ivory border border-warmborder text-gray-700 hover:bg-forest-soft hover:text-forest-dark transition';
+        dot.className = 'w-1.5 h-1.5 rounded-full bg-gray-400';
+        text.textContent = 'آفلاین';
+      }
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createCleanState();
+        const parsed = JSON.parse(raw);
+        return {
+          ...createCleanState(),
+          ...parsed,
+          bannerConfig: { ...createCleanState().bannerConfig, ...(parsed.bannerConfig || {}) },
+          finances: { ...createCleanState().finances, ...(parsed.finances || {}) },
+          profile: {
+            ...createCleanState().profile,
+            ...(parsed.profile || {}),
+            preferences: {
+              ...createCleanState().profile.preferences,
+              ...((parsed.profile && parsed.profile.preferences) || {})
+            }
+          }
+        };
+      } catch (err) {
+        console.error('Error loading state:', err);
+        return createCleanState();
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (err) {
+        console.error('Error saving state:', err);
+        showToast('خطا در ذخیره‌سازی اطلاعات در مرورگر', 'error');
+      }
+      if (firebaseRuntime.connected && typeof firebaseRuntime.syncStateToCloud === 'function') {
+        firebaseRuntime.syncStateToCloud(state).catch(err => {
+          console.error('Cloud sync error:', err);
+        });
+      }
+    }
+
+    function logActivity(title, detail = '') {
+      const now = new Date().toLocaleDateString('fa-IR') + ' - ' + new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+      state.profile.activities.unshift({
+        id: 'act-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        title,
+        detail,
+        date: now
+      });
+      if (state.profile.activities.length > 50) {
+        state.profile.activities = state.profile.activities.slice(0, 50);
+      }
+    }
+
+    function formatRial(num) {
+      const val = Number(num) || 0;
+      return val.toLocaleString('fa-IR') + ' ریال';
+    }
+
+    function formatNumber(num) {
+      return (Number(num) || 0).toLocaleString('fa-IR');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors = type === 'error'
+        ? 'bg-red-700 text-white border-red-800'
+        : type === 'warning'
+        ? 'bg-amber-600 text-white border-amber-700'
+        : 'bg-forest-dark text-white border-forest';
+      el.className = `toast-enter pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-lg text-xs font-bold flex items-center justify-between gap-2 ${colors}`;
+      el.innerHTML = `<span>${message}</span>`;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => el.remove(), 260);
+      }, 2800);
+    }
+
+    function getActiveBuilding() {
+      return state.buildings.find(b => b.id === state.activeBuildingId) || null;
+    }
+
+    /**
+     * Recalculate derived counts from units & reminders while preserving manual overrides
+     */
+    function syncDerivedMetrics() {
+      const totalDebtFromUnits = state.units.reduce((sum, u) => {
+        const ownerDebt = Number(u.ownerDebt) || 0;
+        const tenantDebt = Number(u.tenantDebt) || 0;
+        return sum + ownerDebt + tenantDebt;
+      }, 0);
+
+      if (state.profile.preferences.autoCalcDebt) {
+        state.finances.debtTotal = totalDebtFromUnits;
+      }
+
+      const todayCount = state.reminders.filter(r => r.status === 'today').length;
+      const overdueCount = state.reminders.filter(r => r.status === 'overdue').length;
+      const pendingCount = state.reminders.filter(r => r.status !== 'done').length;
+
+      if (state.reminders.length > 0) {
+        state.finances.todayRemindersCount = todayCount;
+        state.finances.overdueRemindersCount = overdueCount;
+        state.finances.uncompletedRemindersCount = pendingCount;
+      }
+    }
+
+    function updateHeaderBuilding() {
+      const b = getActiveBuilding();
+      const titleEl = document.getElementById('header-building-title');
+      const drawerEl = document.getElementById('drawer-building-name');
+      const nameText = b ? b.name : 'ساختمان ثبت نشده';
+      if (titleEl) titleEl.textContent = nameText;
+      if (drawerEl) drawerEl.textContent = b ? `${b.name} (${state.units.length} واحد)` : 'ساختمان تنظیم نشده';
+    }
+
+    /**
+     * =========================================================================
+     * NAVIGATION & DRAWER / MODAL HELPERS
+     * =========================================================================
+     */
+    function navigateTo(route) {
+      currentRoute = route;
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        btn.classList.remove('text-forest-dark', 'bg-forest-soft');
+        btn.classList.add('text-gray-600');
+      });
+      const activeNav = document.getElementById('nav-' + route);
+      if (activeNav) {
+        activeNav.classList.remove('text-gray-600');
+        activeNav.classList.add('text-forest-dark', 'bg-forest-soft');
+      }
+      render();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function openDrawer(type) {
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('side-drawer');
+      backdrop.classList.remove('hidden');
+      requestAnimationFrame(() => {
+        drawer.classList.remove('translate-x-full');
+      });
+    }
+
+    function closeDrawer() {
+      const backdrop = document.getElementById('drawer-backdrop');
+      const drawer = document.getElementById('side-drawer');
+      drawer.classList.add('translate-x-full');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+      }, 200);
+    }
+
+    function closeModal() {
+      const backdrop = document.getElementById('modal-backdrop');
+      backdrop.classList.add('hidden');
+      backdrop.classList.remove('flex');
+    }
+
+    function openModal(modalName, payload = null) {
+      const backdrop = document.getElementById('modal-backdrop');
+      const titleEl = document.getElementById('modal-title');
+      const bodyEl = document.getElementById('modal-body');
+      if (!backdrop || !titleEl || !bodyEl) return;
+
+      backdrop.classList.remove('hidden');
+      backdrop.classList.add('flex');
+
+      switch (modalName) {
+        case 'firebase-config':
+          titleEl.textContent = 'تنظیمات فایربیس و همگام‌سازی زنده';
+          bodyEl.innerHTML = renderFirebaseConfigModal();
+          break;
+        case 'building-manager':
+          titleEl.textContent = 'مدیریت و افزودن ساختمان';
+          bodyEl.innerHTML = renderBuildingManagerModal();
+          break;
+        case 'notifications':
+          titleEl.textContent = 'تنظیم اعلان و بنر کارتابل';
+          bodyEl.innerHTML = renderBannerEditorModal();
+          break;
+        case 'payment-form':
+          titleEl.textContent = payload ? 'ویرایش پرداختی' : 'افزودن پرداختی جدید';
+          bodyEl.innerHTML = renderPaymentFormModal(payload);
+          break;
+        case 'purchase-form':
+          titleEl.textContent = payload ? 'ویرایش فاکتور خرید' : 'افزودن فاکتور خرید';
+          bodyEl.innerHTML = renderPurchaseFormModal(payload);
+          break;
+        case 'unit-form':
+          titleEl.textContent = payload ? 'ویرایش واحد' : 'افزودن واحد جدید';
+          bodyEl.innerHTML = renderUnitFormModal(payload);
+          break;
+        case 'unit-tools':
+          titleEl.textContent = 'ابزارهای مدیریت واحدها';
+          bodyEl.innerHTML = renderUnitToolsModal();
+          break;
+        case 'receipt-form':
+          titleEl.textContent = 'ثبت سریع دریافتی';
+          bodyEl.innerHTML = renderReceiptFormModal();
+          break;
+        case 'split-invoice':
+          titleEl.textContent = 'تقسیم مبلغ بین واحدها (فاکتور تسهیمی)';
+          bodyEl.innerHTML = renderSplitInvoiceModal();
+          break;
+        case 'profile':
+          titleEl.textContent = 'پروفایل کاربر و مدیریت حساب';
+          bodyEl.innerHTML = renderProfileModal('overview');
+          break;
+        case 'reset-confirm':
+          titleEl.textContent = 'پاکسازی پیش‌فرض‌ها و صفر کردن اطلاعات';
+          bodyEl.innerHTML = renderResetConfirmModal();
+          break;
+        case 'export-state':
+          titleEl.textContent = 'خروجی JSON وضعیت فعلی';
+          bodyEl.innerHTML = renderExportModal();
+          break;
+        case 'quick-tool':
+          titleEl.textContent = payload?.label || 'بخش مدیریتی';
+          bodyEl.innerHTML = renderQuickToolModal(payload);
+          break;
+        default:
+          titleEl.textContent = 'اطلاعات';
+          bodyEl.innerHTML = '<p class="text-sm text-gray-600">محتوا در دسترس نیست.</p>';
+      }
+    }
+
+    /**
+     * =========================================================================
+     * RENDER DISPATCHER
+     * =========================================================================
+     */
+    function render() {
+      syncDerivedMetrics();
+      updateHeaderBuilding();
+      updateFirebaseStatusUi();
+      const main = document.getElementById('main-content');
+      if (currentRoute === 'dashboard') {
+        main.innerHTML = renderDashboard();
+      } else if (currentRoute === 'payments') {
+        main.innerHTML = renderPaymentsPage();
+      } else if (currentRoute === 'purchases') {
+        main.innerHTML = renderPurchasesPage();
+      } else if (currentRoute === 'units') {
+        main.innerHTML = renderUnitsPage();
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 1. DASHBOARD (خلاصه وضعیت ساختمان)
+     * =========================================================================
+     */
+    function renderDashboard() {
+      const building = getActiveBuilding();
+      const debtorUnits = state.units.filter(u => ((Number(u.ownerDebt) || 0) + (Number(u.tenantDebt) || 0)) > 0);
+      const recentReceipts = state.receipts.slice(0, 8);
+
+      const bannerHtml = state.bannerConfig.enabled && state.bannerConfig.text.trim()
+        ? `
+          <div class="card-surface p-3.5 border-amber-brand/40 bg-amber-light/40 flex items-start justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-xl bg-amber-light border border-amber-brand/40 flex items-center justify-center text-amber-deep shrink-0 mt-0.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+              </div>
+              <div>
+                <div class="text-xs font-extrabold text-gray-900">${escapeHtml(state.bannerConfig.text)}</div>
+                ${state.bannerConfig.subtext ? `<div class="text-[11px] text-gray-600 mt-0.5">${escapeHtml(state.bannerConfig.subtext)}</div>` : ''}
+                ${state.bannerConfig.actionLabel ? `
+                  <button type="button" onclick="navigateTo('${state.bannerConfig.actionTarget || 'units'}')"
+                    class="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-white border border-warmborder text-[11px] font-bold text-gray-800 hover:bg-ivory">
+                    <span>${escapeHtml(state.bannerConfig.actionLabel)}</span>
+                    <span>←</span>
+                  </button>` : ''}
+              </div>
+            </div>
+            <button type="button" onclick="openModal('notifications')" title="ویرایش متن اعلان"
+              class="text-[11px] font-bold text-amber-deep hover:underline shrink-0">ویرایش</button>
+          </div>
+        `
+        : '';
+
+      const buildingCardHtml = building
+        ? `
+          <div class="card-surface p-4">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="text-[11px] font-medium text-gray-500">میزکار مدیریت ساختمان</span>
+                <h1 class="text-lg font-extrabold text-forest-dark mt-0.5">${escapeHtml(building.name)}</h1>
+                <p class="text-xs text-gray-600 mt-1">
+                  ${building.address ? escapeHtml(building.address) + ' • ' : ''}
+                  تعداد واحد ثبت‌شده: <strong>${formatNumber(state.units.length)}</strong>
+                </p>
+              </div>
+              <button type="button" onclick="openModal('building-manager')" title="تغییر یا افزودن ساختمان"
+                class="w-10 h-10 rounded-xl bg-ivory border border-warmborder flex items-center justify-center text-forest-dark hover:bg-forest-soft transition">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+                </svg>
+              </button>
+            </div>
+            <div class="mt-3 pt-3 border-t border-warmborder flex flex-wrap gap-2">
+              <button type="button" onclick="openModal('unit-form')" class="px-3 py-1.5 rounded-xl btn-amber text-xs font-bold">
+                + افزودن واحد
+              </button>
+              <button type="button" onclick="openModal('split-invoice')" class="px-3 py-1.5 rounded-xl bg-ivory border border-warmborder text-forest-dark text-xs font-bold hover:bg-forest-soft">
+                تقسیم مبلغ بین واحدها
+              </button>
+              <button type="button" onclick="openModal('notifications')" class="px-3 py-1.5 rounded-xl bg-ivory border border-warmborder text-gray-700 text-xs font-medium hover:bg-gray-100">
+                تنظیم اعلان سفارشی
+              </button>
+            </div>
+          </div>
+        `
+        : `
+          <div class="card-surface p-4 border-dashed border-2 border-amber-brand/50 bg-ivory/70">
+            <div class="flex items-start justify-between gap-3">
+              <div>
+                <span class="inline-block px-2.5 py-0.5 rounded-full bg-amber-light text-amber-deep text-[11px] font-bold mb-1">
+                  آماده راه‌اندازی
+                </span>
+                <h1 class="text-base font-extrabold text-gray-900">هنوز ساختمانی ثبت نشده است</h1>
+                <p class="text-xs text-gray-600 mt-1 leading-relaxed">
+                  هیچ داده آزمایشی یا ساختمان پیش‌فرضی بارگذاری نشده است. ساختمان خود را اضافه کنید تا بخش‌های مدیریتی و واحدها فعال شوند.
+                </p>
+              </div>
+              <div class="w-10 h-10 rounded-xl bg-white border border-warmborder flex items-center justify-center text-forest-dark shrink-0">
+                🏢
+              </div>
+            </div>
+            <div class="mt-3.5 flex flex-wrap gap-2">
+              <button type="button" onclick="openModal('building-manager')" class="px-4 py-2 rounded-xl btn-amber text-xs font-extrabold shadow-sm">
+                + افزودن ساختمان جدید
+              </button>
+              <button type="button" onclick="openModal('notifications')" class="px-3 py-2 rounded-xl bg-white border border-warmborder text-xs font-bold text-gray-700 hover:bg-ivory">
+                تنظیم اعلان کارتابل
+              </button>
+            </div>
+          </div>
+        `;
+
+      const statusRows = [
+        {
+          label: 'بدهی واحدها',
+          value: formatRial(state.finances.debtTotal),
+          sub: 'به‌روزرسانی خودکار از حساب واحدها',
+          linkText: 'مدیریت واحدها',
+          onClick: `navigateTo('units')`,
+          valueColor: 'text-amber-deep',
+          icon: '💳'
+        },
+        {
+          label: 'در انتظار ارسال به بانک',
+          value: formatRial(state.finances.pendingBank),
+          sub: 'پرداخت‌های آنلاین تسویه‌نشده',
+          linkText: 'مشاهده',
+          onClick: `openModal('quick-tool', { label: 'در انتظار ارسال به بانک' })`,
+          valueColor: 'text-forest-dark',
+          icon: '🏦'
+        },
+        {
+          label: 'موجودی صندوق‌ها',
+          value: formatRial(state.finances.cashboxBalance),
+          sub: 'مجموع صندوق‌های ساختمان',
+          linkText: 'مشاهده و تنظیم',
+          onClick: `openModal('quick-tool', { label: 'موجودی صندوق‌ها', type: 'cashbox' })`,
+          valueColor: 'text-forest-dark',
+          icon: '📥'
+        },
+        {
+          label: 'موجودی بانک‌ها',
+          value: formatRial(state.finances.bankBalance),
+          sub: 'مجموع حساب‌های بانکی',
+          linkText: 'مشاهده و تنظیم',
+          onClick: `openModal('quick-tool', { label: 'موجودی بانک‌ها', type: 'bank' })`,
+          valueColor: 'text-forest-dark',
+          icon: '🏛️'
+        },
+        {
+          label: 'پرداختی نیازمند بررسی',
+          value: `${formatNumber(state.finances.pendingReviewCount)} مورد`,
+          sub: 'لیست پرداخت‌های ثبت‌شده',
+          linkText: 'مشاهده',
+          onClick: `navigateTo('payments')`,
+          valueColor: 'text-gray-800',
+          icon: '🔄'
+        },
+        {
+          label: 'اعتبار پیامک',
+          value: formatRial(state.finances.smsCredit),
+          sub: state.profile.preferences.baleSmsEnabled ? 'فعال' : 'ارسال پیامک بله غیرفعال (قابل تنظیم)',
+          linkText: 'تنظیمات',
+          onClick: `openModal('profile')`,
+          valueColor: 'text-forest-dark',
+          icon: '💬'
+        },
+        {
+          label: 'یادآوری‌های امروز',
+          value: `${formatNumber(state.finances.todayRemindersCount)} مورد`,
+          sub: `${formatNumber(state.finances.overdueRemindersCount)} یادآوری معوق`,
+          linkText: 'مشاهده',
+          onClick: `openModal('quick-tool', { label: 'یادآوری‌های ساختمان', type: 'reminders' })`,
+          valueColor: 'text-gray-800',
+          icon: '🗓️'
+        }
+      ];
+
+      const quickAccessItems = [
+        { id: 'online-pay', label: 'پرداخت‌های آنلاین', icon: '🧾' },
+        { id: 'statements', label: 'صورتحساب‌ها', icon: '📄' },
+        { id: 'balance-sheet', label: 'بیلان ساختمان', icon: '⚖️' },
+        { id: 'ledger', label: 'ترازنامه حسابداری', icon: '📊' },
+        { id: 'polls', label: 'نظرسنجی‌ها', icon: '📈' },
+        { id: 'board', label: 'تابلو اطلاعات', icon: '📢' },
+        { id: 'settings', label: 'تنظیمات ساختمان', icon: '⚙️' },
+        { id: 'approvals', label: 'یافته‌های نیاز به تایید', icon: '📥' },
+        { id: 'meters', label: 'کنتورخوانی', icon: '🔢' },
+        { id: 'rules', label: 'قوانین ساختمان', icon: '📜' },
+        { id: 'repairs', label: 'گزارش خرابی‌ها', icon: '🛠️' },
+        { id: 'reminders', label: 'یادآوری‌ها', icon: '📅' },
+        { id: 'assets', label: 'دارایی‌ها و اموال', icon: '📦' },
+        { id: 'insurance', label: 'مشاوره بیمه', icon: '☂️' }
+      ];
+
+      return `
+        ${bannerHtml}
+        ${buildingCardHtml}
+
+        <!-- Summary Status Card -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2.5">
+              <div class="w-9 h-9 rounded-xl bg-amber-light border border-amber-brand/30 flex items-center justify-center text-amber-deep">
+                📊
+              </div>
+              <div>
+                <h2 class="text-sm font-extrabold text-gray-900">خلاصه وضعیت ساختمان</h2>
+                <p class="text-[11px] text-gray-500">مهم‌ترین اعداد برای تصمیم‌گیری روزانه مدیر ساختمان</p>
+              </div>
+            </div>
+            <button type="button" onclick="openModal('quick-tool', { label: 'تنظیم دستی موجودی‌ها', type: 'balances' })"
+              class="text-[11px] font-bold text-forest-dark hover:underline">تنظیم اعداد</button>
+          </div>
+
+          <div class="space-y-2.5">
+            ${statusRows.map(row => `
+              <div class="card-soft p-3.5 flex items-start justify-between gap-2">
+                <div class="flex items-start gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-white border border-warmborder flex items-center justify-center text-sm shrink-0 mt-0.5">
+                    ${row.icon}
+                  </div>
+                  <div>
+                    <div class="text-xs text-gray-600 font-medium">${row.label}</div>
+                    <div class="text-sm font-extrabold mt-0.5 ${row.valueColor}">${row.value}</div>
+                    <div class="text-[11px] text-gray-400 mt-0.5">${row.sub}</div>
+                  </div>
+                </div>
+                <button type="button" onclick="${row.onClick}" class="text-xs font-bold text-forest-dark hover:underline shrink-0">
+                  ${row.linkText} ←
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Reminders Summary Card -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">📅</span>
+              <h2 class="text-sm font-extrabold text-gray-900">یادآوری‌های ساختمان</h2>
+            </div>
+            <button type="button" onclick="openModal('quick-tool', { label: 'مدیریت یادآوری‌ها', type: 'reminders' })"
+              class="text-xs font-bold text-forest-dark hover:underline">مدیریت یادآوری‌ها ←</button>
+          </div>
+
+          <div class="space-y-2">
+            <div class="card-soft p-3 flex items-center justify-between">
+              <span class="text-xs text-gray-600">امروز</span>
+              <span class="text-sm font-extrabold text-gray-900">${formatNumber(state.finances.todayRemindersCount)}</span>
+            </div>
+            <div class="card-soft p-3 flex items-center justify-between">
+              <span class="text-xs text-gray-600">معوق</span>
+              <span class="text-sm font-extrabold text-amber-deep">${formatNumber(state.finances.overdueRemindersCount)}</span>
+            </div>
+            <div class="card-soft p-3 flex items-center justify-between">
+              <span class="text-xs text-gray-600">انجام نشده</span>
+              <span class="text-sm font-extrabold text-gray-900">${formatNumber(state.finances.uncompletedRemindersCount)}</span>
+            </div>
+            <div class="card-soft p-3">
+              <div class="text-[11px] text-gray-500">نزدیک‌ترین یادآوری آینده</div>
+              <div class="text-xs font-bold text-gray-800 mt-1">
+                ${state.finances.nextReminderTitle ? escapeHtml(state.finances.nextReminderTitle) : 'یادآوری ثبت نشده است'}
+              </div>
+              ${state.finances.nextReminderTime ? `<div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(state.finances.nextReminderTime)}</div>` : ''}
+            </div>
+          </div>
+        </section>
+
+        <!-- Quick Access Grid (14 items matching screenshot) -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-lg bg-amber-light text-amber-deep flex items-center justify-center text-sm">⚡</span>
+            <div>
+              <h2 class="text-sm font-extrabold text-gray-900">دسترسی سریع</h2>
+              <p class="text-[11px] text-gray-500">مسیرهای پرتکرار مدیریت ساختمان</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            ${quickAccessItems.map(item => `
+              <button type="button" onclick="handleQuickAccess('${item.id}', '${item.label}')"
+                class="card-soft p-3.5 flex flex-col items-center justify-center gap-2 text-center hover:border-forest/40 hover:bg-white transition">
+                <span class="text-xl">${item.icon}</span>
+                <span class="text-xs font-bold text-gray-800 leading-snug">${item.label}</span>
+              </button>
+            `).join('')}
+          </div>
+        </section>
+
+        <!-- Financial Flow Chart Card (Zeroed by default) -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">📈</span>
+              <div>
+                <h2 class="text-sm font-extrabold text-gray-900">تحلیل جریان مالی</h2>
+                <p class="text-[11px] text-gray-500">مقایسه درآمدها، دریافتی‌ها و هزینه‌های ثبت‌شده</p>
+              </div>
+            </div>
+            <button type="button" onclick="openModal('quick-tool', { label: 'ثبت نقطه جریان مالی', type: 'flow' })"
+              class="text-[11px] font-bold text-forest-dark hover:underline">+ ثبت داده</button>
+          </div>
+
+          <div class="flex items-center justify-center gap-4 text-[11px] font-bold">
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-brand inline-block"></span> هزینه</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> دریافتی</span>
+            <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-blue-700 inline-block"></span> درآمد</span>
+          </div>
+
+          ${renderFinancialFlowSvg()}
+        </section>
+
+        <!-- Debtor Units Card (Starts empty: 0 debtors) -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">🏠</span>
+              <div>
+                <h2 class="text-sm font-extrabold text-gray-900">واحدهای بدهکار</h2>
+                <p class="text-[11px] text-gray-500">واحدهایی که پیگیری مالی آن‌ها در اولویت است</p>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-ivory border border-warmborder text-xs font-extrabold text-gray-700">
+              ${formatNumber(debtorUnits.length)}
+            </span>
+          </div>
+
+          ${debtorUnits.length === 0
+            ? `
+              <div class="card-soft p-5 text-center space-y-2">
+                <div class="text-xs font-bold text-gray-700">هیچ واحد بدهکاری ثبت نشده است</div>
+                <p class="text-[11px] text-gray-500">پس از افزودن واحدها و ثبت شارژ یا بدهی، واحدهای بدهکار اینجا نمایش داده می‌شوند.</p>
+                <button type="button" onclick="navigateTo('units')" class="mt-1 px-3.5 py-1.5 rounded-xl btn-forest text-xs font-bold">
+                  رفتن به مدیریت واحدها
+                </button>
+              </div>
+            `
+            : `
+              <div class="space-y-2">
+                ${debtorUnits.slice(0, 8).map(u => {
+                  const totalD = (Number(u.ownerDebt) || 0) + (Number(u.tenantDebt) || 0);
+                  return `
+                    <div onclick="navigateTo('units')" class="cursor-pointer card-soft p-3.5 flex items-center justify-between hover:bg-ivory transition">
+                      <div>
+                        <div class="text-xs font-extrabold text-gray-900">${escapeHtml(u.name)}</div>
+                        <div class="text-[11px] text-gray-500 mt-0.5">${u.hasTenant ? 'مستاجر / مالک' : 'مالک'}</div>
+                      </div>
+                      <div class="flex items-center gap-2">
+                        <span class="text-xs font-extrabold text-amber-deep">${formatRial(totalD)}</span>
+                        <span class="text-gray-500 text-xs">←</span>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+        </section>
+
+        <!-- Recent Receipts Card (Starts empty: 0 receipts) -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-base">💵</span>
+              <div>
+                <h2 class="text-sm font-extrabold text-gray-900">آخرین دریافتی‌ها</h2>
+                <p class="text-[11px] text-gray-500">تازه‌ترین پرداخت‌های ثبت‌شده ساختمان</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="openModal('receipt-form')" class="px-2.5 py-1 rounded-lg bg-forest-soft text-forest-dark text-[11px] font-bold">
+                + ثبت دریافتی
+              </button>
+              <span class="px-2.5 py-1 rounded-full bg-ivory border border-warmborder text-xs font-extrabold text-gray-700">
+                ${formatNumber(state.receipts.length)}
+              </span>
+            </div>
+          </div>
+
+          ${recentReceipts.length === 0
+            ? `
+              <div class="card-soft p-5 text-center space-y-2">
+                <div class="text-xs font-bold text-gray-700">هنوز دریافتی ثبت نشده است</div>
+                <p class="text-[11px] text-gray-500">برای ثبت واریزی‌های واحدها یا سایر دریافتی‌ها روی دکمه «ثبت دریافتی» بزنید.</p>
+              </div>
+            `
+            : `
+              <div class="space-y-2">
+                ${recentReceipts.map(r => `
+                  <div class="card-soft p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                      <div class="text-xs font-extrabold text-gray-900">${escapeHtml(r.payerName || r.title)}</div>
+                      <div class="text-[11px] text-gray-500 mt-0.5">${escapeHtml(r.method || 'واریز')} • ${escapeHtml(r.date || '')}</div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-extrabold text-forest-dark">${formatRial(r.amount)}</span>
+                      <button type="button" onclick="deleteReceipt('${r.id}')" title="حذف دریافتی"
+                        class="w-7 h-7 rounded-full bg-red-50 text-red-600 text-xs flex items-center justify-center hover:bg-red-100">✕</button>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            `}
+        </section>
+      `;
+    }
+
+    function renderFinancialFlowSvg() {
+      const data = state.finances.monthlyFlow || [];
+      const maxVal = Math.max(
+        1000000,
+        ...data.map(d => Math.max(Number(d.income) || 0, Number(d.expense) || 0, Number(d.receipt) || 0))
+      );
+
+      const width = 460;
+      const height = 170;
+      const padLeft = 16;
+      const padRight = 16;
+      const padTop = 18;
+      const padBottom = 28;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const makePoints = (key) => {
+        if (!data.length) return '';
+        return data.map((d, idx) => {
+          const x = padLeft + (data.length === 1 ? plotW / 2 : (idx / (data.length - 1)) * plotW);
+          const ratio = (Number(d[key]) || 0) / maxVal;
+          const y = padTop + plotH - ratio * plotH;
+          return `${x.toFixed(1)},${y.toFixed(1)}`;
+        }).join(' ');
+      };
+
+      const expensePts = makePoints('expense');
+      const receiptPts = makePoints('receipt');
+      const incomePts = makePoints('income');
+
+      return `
+        <div class="card-soft p-2 overflow-hidden">
+          <svg viewBox="0 0 ${width} ${height}" class="w-full h-auto">
+            <!-- Horizontal grid lines -->
+            ${[0, 0.25, 0.5, 0.75, 1].map(t => {
+              const y = padTop + plotH - t * plotH;
+              return `<line x1="${padLeft}" y1="${y}" x2="${width - padRight}" y2="${y}" stroke="#E5DEC9" stroke-dasharray="3 3" stroke-width="1" />`;
+            }).join('')}
+
+            <!-- Series lines -->
+            <polyline fill="none" stroke="#F59E0B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${expensePts}" />
+            <polyline fill="none" stroke="#059669" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${receiptPts}" />
+            <polyline fill="none" stroke="#1D4ED8" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="${incomePts}" />
+
+            <!-- Month labels -->
+            ${data.map((d, idx) => {
+              const x = padLeft + (data.length === 1 ? plotW / 2 : (idx / (data.length - 1)) * plotW);
+              return `<text x="${x}" y="${height - 8}" text-anchor="middle" fill="#6B7280" font-size="11" font-family="Vazirmatn, sans-serif">${d.month}</text>`;
+            }).join('')}
+          </svg>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 2. PAYMENTS (پرداخت‌های ساختمان)
+     * Starts at 0 items, 0 ریال page amount, 0 with images.
+     * Green circular three-dot menu (⋮) with Edit & Delete actions on every item.
+     * =========================================================================
+     */
+    function getFilteredPayments() {
+      return state.payments.filter(p => {
+        const q = paymentFilter.query.trim().toLowerCase();
+        const matchesQuery = !q ||
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.recipient || '').toLowerCase().includes(q) ||
+          (p.source || '').toLowerCase().includes(q) ||
+          String(p.code || '').includes(q);
+        const matchesMethod = paymentFilter.method === 'ALL' || p.method === paymentFilter.method;
+        const matchesRecipientType = paymentFilter.recipientType === 'ALL' || p.recipientType === paymentFilter.recipientType;
+        return matchesQuery && matchesMethod && matchesRecipientType;
+      });
+    }
+
+    function renderPaymentsPage() {
+      const filtered = getFilteredPayments();
+      const pageSum = filtered.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const withImagesCount = filtered.filter(item => Boolean(item.hasImage)).length;
+
+      return `
+        ${state.bannerConfig.enabled && state.bannerConfig.text.trim() ? `
+          <div class="card-surface p-3 border-amber-brand/40 bg-amber-light/40 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-gray-800">${escapeHtml(state.bannerConfig.text)}</span>
+            <button type="button" onclick="navigateTo('units')" class="px-2.5 py-1 rounded-lg bg-white border border-warmborder text-[11px] font-bold">
+              ${escapeHtml(state.bannerConfig.actionLabel || 'مشاهده')} ←
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- Header & Summary Card -->
+        <section class="card-surface p-4 space-y-3.5">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-light border border-amber-brand/30 flex items-center justify-center text-xl shrink-0">
+              💳
+            </div>
+            <div>
+              <span class="text-[11px] font-medium text-gray-500">حسابداری ساختمان</span>
+              <h1 class="text-base font-extrabold text-gray-900">پرداخت‌های ساختمان</h1>
+              <p class="text-xs text-gray-500 mt-0.5">ثبت، پیگیری و مدیریت پرداخت‌های ساختمان در نمایی کوتاه و قابل جستجو</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="card-soft p-2.5 text-center">
+              <div class="text-[11px] text-gray-500">کل پرداخت‌ها</div>
+              <div class="text-sm font-extrabold text-gray-900 mt-1">${formatNumber(filtered.length)}</div>
+            </div>
+            <div class="card-soft p-2.5 text-center">
+              <div class="text-[11px] text-gray-500">مبلغ صفحه</div>
+              <div class="text-xs font-extrabold text-gray-900 mt-1 break-all">${formatRial(pageSum)}</div>
+            </div>
+            <div class="card-soft p-2.5 text-center">
+              <div class="text-[11px] text-gray-500">دارای تصویر</div>
+              <div class="text-sm font-extrabold text-gray-900 mt-1">${formatNumber(withImagesCount)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="openModal('payment-form')"
+              class="py-2.5 px-3 rounded-xl btn-amber text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+              <span>افزودن پرداختی</span>
+              <span class="text-base leading-none">+</span>
+            </button>
+            <button type="button" onclick="openModal('quick-tool', { label: 'ورود اطلاعات پرداخت از اکسل', type: 'excel-payment' })"
+              class="py-2.5 px-3 rounded-xl bg-white border border-warmborder text-gray-800 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-ivory">
+              <span>📥</span>
+              <span>ورود EXCEL</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- Search & Filter Box -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-gray-900">جستجو و فیلتر</h2>
+              <p class="text-[11px] text-gray-500">برای پیدا کردن پرداختی، دریافت‌کننده، نوع پرداخت یا بازه تاریخ را مشخص کنید</p>
+            </div>
+            <button type="button" onclick="togglePaymentFilter()"
+              class="px-3 py-1.5 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-gray-800 hover:bg-gray-100">
+              ${paymentFilter.open ? 'بستن فیلتر ▲' : '≡ نمایش فیلتر'}
+            </button>
+          </div>
+
+          <div>
+            <input type="text" value="${escapeAttr(paymentFilter.query)}" oninput="setPaymentSearch(this.value)"
+              placeholder="جستجو بر اساس عنوان، دریافت‌کننده یا شماره..."
+              class="w-full px-3.5 py-2 rounded-xl bg-ivory/70 border border-warmborder text-xs focus:outline-none focus:border-forest" />
+          </div>
+
+          ${paymentFilter.open ? `
+            <div class="pt-2 border-t border-warmborder grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">نوع پرداخت</label>
+                <select onchange="setPaymentMethodFilter(this.value)" class="w-full px-2.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                  <option value="ALL" ${paymentFilter.method === 'ALL' ? 'selected' : ''}>همه روش‌ها</option>
+                  <option value="کارت به کارت" ${paymentFilter.method === 'کارت به کارت' ? 'selected' : ''}>کارت به کارت</option>
+                  <option value="پرداخت نقدی" ${paymentFilter.method === 'پرداخت نقدی' ? 'selected' : ''}>پرداخت نقدی</option>
+                  <option value="واریز به حساب" ${paymentFilter.method === 'واریز به حساب' ? 'selected' : ''}>واریز به حساب</option>
+                  <option value="کارتخوان" ${paymentFilter.method === 'کارتخوان' ? 'selected' : ''}>کارتخوان</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">نوع دریافت‌کننده</label>
+                <select onchange="setPaymentRecipientFilter(this.value)" class="w-full px-2.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                  <option value="ALL" ${paymentFilter.recipientType === 'ALL' ? 'selected' : ''}>همه موارد</option>
+                  <option value="هزینه ساکنین" ${paymentFilter.recipientType === 'هزینه ساکنین' ? 'selected' : ''}>هزینه ساکنین</option>
+                  <option value="اشخاص" ${paymentFilter.recipientType === 'اشخاص' ? 'selected' : ''}>اشخاص</option>
+                  <option value="واحد" ${paymentFilter.recipientType === 'واحد' ? 'selected' : ''}>واحد</option>
+                </select>
+              </div>
+            </div>
+          ` : ''}
+        </section>
+
+        <!-- Payments List Card -->
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm font-extrabold text-gray-900">لیست پرداخت‌ها</h2>
+              <p class="text-[11px] text-gray-500">نمایش ${formatNumber(filtered.length)} از ${formatNumber(state.payments.length)} پرداختی</p>
+            </div>
+            ${selectedPaymentIds.size > 0 ? `
+              <button type="button" onclick="deleteSelectedPayments()" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold">
+                حذف (${formatNumber(selectedPaymentIds.size)})
+              </button>
+            ` : ''}
+          </div>
+
+          <button type="button" onclick="toggleSelectAllPayments()"
+            class="w-full py-2.5 px-3 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-gray-700 hover:bg-gray-100 flex items-center justify-center gap-2">
+            <span>☑️</span>
+            <span>${selectedPaymentIds.size > 0 && selectedPaymentIds.size === filtered.length ? 'لغو انتخاب همه' : 'انتخاب دسته‌ای'}</span>
+          </button>
+
+          ${filtered.length === 0
+            ? `
+              <div class="card-soft p-6 text-center space-y-2">
+                <div class="text-sm font-bold text-gray-700">هیچ پرداختی ثبت نشده است</div>
+                <p class="text-xs text-gray-500">برای افزودن اولین پرداختی ساختمان روی دکمه «افزودن پرداختی +» کلیک کنید.</p>
+              </div>
+            `
+            : `
+              <div class="space-y-3">
+                ${filtered.map(item => {
+                  const isChecked = selectedPaymentIds.has(item.id);
+                  return `
+                    <div class="card-soft p-3.5 relative border border-warmborder">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectPayment('${item.id}')"
+                            class="w-4 h-4 rounded accent-forest-dark cursor-pointer" />
+                          <span class="text-xs font-extrabold text-gray-700">#${escapeHtml(item.code || item.id.slice(-5))}</span>
+                          <span class="px-2.5 py-0.5 rounded-lg bg-white border border-warmborder text-[11px] font-bold text-gray-700">
+                            ${escapeHtml(item.recipientType || 'هزینه ساکنین')}
+                          </span>
+                        </div>
+
+                        <!-- Green circular three-dot button (⋮) with Edit & Delete -->
+                        <div class="relative">
+                          <button type="button" onclick="toggleRowMenu('pay-menu-${item.id}')" title="عملیات"
+                            class="w-8 h-8 rounded-full bg-forest text-white flex items-center justify-center shadow-sm hover:bg-forest-dark transition">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                              <circle cx="12" cy="5" r="2" />
+                              <circle cx="12" cy="12" r="2" />
+                              <circle cx="12" cy="19" r="2" />
+                            </svg>
+                          </button>
+
+                          <div id="pay-menu-${item.id}" class="row-action-menu hidden absolute left-0 top-9 z-20 w-32 bg-white border border-warmborder rounded-xl shadow-xl py-1 text-xs">
+                            <button type="button" onclick="closeAllRowMenus(); openModal('payment-form', '${item.id}')"
+                              class="w-full px-3 py-2 text-right hover:bg-ivory font-bold text-forest-dark flex items-center gap-1.5">
+                              <span>✏️</span> <span>ویرایش</span>
+                            </button>
+                            <button type="button" onclick="closeAllRowMenus(); deletePayment('${item.id}')"
+                              class="w-full px-3 py-2 text-right hover:bg-red-50 font-bold text-red-600 flex items-center gap-1.5">
+                              <span>🗑️</span> <span>حذف</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="mt-2.5 flex items-start justify-between gap-2">
+                        <div class="space-y-1 text-xs">
+                          <div class="font-extrabold text-gray-900 text-sm">${escapeHtml(item.title)}</div>
+                          <div class="text-gray-500">دریافت‌کننده: <strong class="text-gray-800">${escapeHtml(item.recipient || '-')}</strong></div>
+                          <div class="text-gray-500">نوع پرداخت: <strong class="text-gray-800">${escapeHtml(item.method || 'کارت به کارت')}</strong></div>
+                          <div class="text-gray-500">مبدا پرداخت: <strong class="text-gray-800">${escapeHtml(item.source || 'حساب ساختمان')}</strong></div>
+                          <div class="text-[11px] text-gray-500 pt-0.5">${escapeHtml(item.date || '')}</div>
+                        </div>
+
+                        <div class="bg-white border border-warmborder rounded-xl px-3 py-2 text-center shrink-0">
+                          <div class="text-[10px] text-gray-500">مبلغ پرداختی</div>
+                          <div class="text-xs font-extrabold text-forest-dark mt-0.5">${formatRial(item.amount)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 3. PURCHASE INVOICES (فاکتورهای خرید)
+     * Starts at 0 items, 0 ریال page amount, 0 with images.
+     * =========================================================================
+     */
+    function getFilteredPurchases() {
+      return state.purchases.filter(p => {
+        const q = purchaseFilter.query.trim().toLowerCase();
+        const matchesQuery = !q ||
+          (p.title || '').toLowerCase().includes(q) ||
+          (p.vendor || '').toLowerCase().includes(q) ||
+          (p.invoiceType || '').toLowerCase().includes(q);
+        const matchesType = purchaseFilter.invoiceType === 'ALL' || p.invoiceType === purchaseFilter.invoiceType;
+        return matchesQuery && matchesType;
+      });
+    }
+
+    function renderPurchasesPage() {
+      const filtered = getFilteredPurchases();
+      const pageSum = filtered.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+      const withImagesCount = filtered.filter(item => Boolean(item.hasImage)).length;
+
+      return `
+        ${state.bannerConfig.enabled && state.bannerConfig.text.trim() ? `
+          <div class="card-surface p-3 border-amber-brand/40 bg-amber-light/40 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-gray-800">${escapeHtml(state.bannerConfig.text)}</span>
+            <button type="button" onclick="navigateTo('units')" class="px-2.5 py-1 rounded-lg bg-white border border-warmborder text-[11px] font-bold">
+              ${escapeHtml(state.bannerConfig.actionLabel || 'مشاهده')} ←
+            </button>
+          </div>
+        ` : ''}
+
+        <section class="card-surface p-4 space-y-3.5">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-light border border-amber-brand/30 flex items-center justify-center text-xl shrink-0">
+              🧾
+            </div>
+            <div>
+              <span class="text-[11px] font-medium text-gray-500">حسابداری ساختمان</span>
+              <h1 class="text-base font-extrabold text-gray-900">فاکتورهای خرید</h1>
+              <p class="text-xs text-gray-500 mt-0.5">ثبت، پیگیری و مدیریت هزینه‌ها و فاکتورهای خرید ساختمان</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div class="card-soft p-2.5 text-center">
+              <div class="text-[11px] text-gray-500">کل</div>
+              <div class="text-sm font-extrabold text-gray-900 mt-1">${formatNumber(filtered.length)}</div>
+            </div>
+            <div class="card-soft p-2.5 text-center">
+              <div class="text-[11px] text-gray-500">مبلغ صفحه</div>
+              <div class="text-xs font-extrabold text-gray-900 mt-1 break-all">${formatRial(pageSum)}</div>
+            </div>
+            <div class="card-soft p-2.5 text-center">
+              <div class="text-[11px] text-gray-500">دارای تصویر</div>
+              <div class="text-sm font-extrabold text-gray-900 mt-1">${formatNumber(withImagesCount)}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="openModal('purchase-form')"
+              class="py-2.5 px-3 rounded-xl btn-amber text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+              <span>افزودن فاکتور</span>
+              <span class="text-base leading-none">+</span>
+            </button>
+            <button type="button" onclick="openModal('quick-tool', { label: 'ورود فاکتور از اکسل', type: 'excel-purchase' })"
+              class="py-2.5 px-3 rounded-xl bg-white border border-warmborder text-gray-800 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-ivory">
+              <span>📥</span>
+              <span>ورود EXCEL</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-sm font-extrabold text-gray-900">جستجو و فیلتر</h2>
+              <p class="text-[11px] text-gray-500">فیلتر بر اساس عنوان، فروشنده یا نوع فاکتور</p>
+            </div>
+            <button type="button" onclick="togglePurchaseFilter()"
+              class="px-3 py-1.5 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-gray-800">
+              ${purchaseFilter.open ? 'بستن فیلتر ▲' : '≡ نمایش فیلتر'}
+            </button>
+          </div>
+
+          <input type="text" value="${escapeAttr(purchaseFilter.query)}" oninput="setPurchaseSearch(this.value)"
+            placeholder="جستجو در فاکتورهای خرید..."
+            class="w-full px-3.5 py-2 rounded-xl bg-ivory/70 border border-warmborder text-xs focus:outline-none focus:border-forest" />
+
+          ${purchaseFilter.open ? `
+            <div class="pt-2 border-t border-warmborder">
+              <label class="block text-[11px] font-bold text-gray-600 mb-1">نوع فاکتور</label>
+              <select onchange="setPurchaseTypeFilter(this.value)" class="w-full px-2.5 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="ALL" ${purchaseFilter.invoiceType === 'ALL' ? 'selected' : ''}>همه انواع</option>
+                <option value="هزینه مشاعات" ${purchaseFilter.invoiceType === 'هزینه مشاعات' ? 'selected' : ''}>هزینه مشاعات</option>
+                <option value="تاسیسات و نگهداری" ${purchaseFilter.invoiceType === 'تاسیسات و نگهداری' ? 'selected' : ''}>تاسیسات و نگهداری</option>
+                <option value="نظافت و خدمات" ${purchaseFilter.invoiceType === 'نظافت و خدمات' ? 'selected' : ''}>نظافت و خدمات</option>
+                <option value="سایر" ${purchaseFilter.invoiceType === 'سایر' ? 'selected' : ''}>سایر</option>
+              </select>
+            </div>
+          ` : ''}
+        </section>
+
+        <section class="card-surface p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-extrabold text-gray-900">لیست فاکتورهای خرید</h2>
+            ${selectedPurchaseIds.size > 0 ? `
+              <button type="button" onclick="deleteSelectedPurchases()" class="px-3 py-1.5 rounded-xl bg-red-600 text-white text-xs font-bold">
+                حذف (${formatNumber(selectedPurchaseIds.size)})
+              </button>
+            ` : ''}
+          </div>
+
+          <button type="button" onclick="toggleSelectAllPurchases()"
+            class="w-full py-2.5 px-3 rounded-xl bg-ivory border border-warmborder text-xs font-bold text-gray-700 flex items-center justify-center gap-2">
+            <span>☑️</span>
+            <span>انتخاب دسته‌ای</span>
+          </button>
+
+          ${filtered.length === 0
+            ? `
+              <div class="card-soft p-6 text-center space-y-2">
+                <div class="text-sm font-bold text-gray-700">هیچ فاکتور خریدی ثبت نشده است</div>
+                <p class="text-xs text-gray-500">برای ثبت فاکتور جدید روی دکمه «افزودن فاکتور +» بزنید.</p>
+              </div>
+            `
+            : `
+              <div class="space-y-3">
+                ${filtered.map(item => {
+                  const isChecked = selectedPurchaseIds.has(item.id);
+                  return `
+                    <div class="card-soft p-3.5 relative border border-warmborder">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleSelectPurchase('${item.id}')"
+                            class="w-4 h-4 rounded accent-forest-dark cursor-pointer" />
+                          <span class="text-xs font-extrabold text-gray-700">#${escapeHtml(item.code || item.id.slice(-5))}</span>
+                          <span class="px-2.5 py-0.5 rounded-lg bg-white border border-warmborder text-[11px] font-bold text-gray-700">
+                            ${escapeHtml(item.category || 'هزینه ساکنین')}
+                          </span>
+                        </div>
+
+                        <div class="relative">
+                          <button type="button" onclick="toggleRowMenu('pur-menu-${item.id}')" title="عملیات"
+                            class="w-8 h-8 rounded-full bg-forest text-white flex items-center justify-center shadow-sm hover:bg-forest-dark transition">
+                            <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                              <circle cx="12" cy="5" r="2" />
+                              <circle cx="12" cy="12" r="2" />
+                              <circle cx="12" cy="19" r="2" />
+                            </svg>
+                          </button>
+
+                          <div id="pur-menu-${item.id}" class="row-action-menu hidden absolute left-0 top-9 z-20 w-32 bg-white border border-warmborder rounded-xl shadow-xl py-1 text-xs">
+                            <button type="button" onclick="closeAllRowMenus(); openModal('purchase-form', '${item.id}')"
+                              class="w-full px-3 py-2 text-right hover:bg-ivory font-bold text-forest-dark flex items-center gap-1.5">
+                              <span>✏️</span> <span>ویرایش</span>
+                            </button>
+                            <button type="button" onclick="closeAllRowMenus(); deletePurchase('${item.id}')"
+                              class="w-full px-3 py-2 text-right hover:bg-red-50 font-bold text-red-600 flex items-center gap-1.5">
+                              <span>🗑️</span> <span>حذف</span>
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="mt-2.5 flex items-start justify-between gap-2">
+                        <div class="space-y-1 text-xs">
+                          <div class="font-extrabold text-gray-900 text-sm">${escapeHtml(item.title)}</div>
+                          <div class="text-gray-500">فروشنده: <strong class="text-gray-800">${escapeHtml(item.vendor || '-')}</strong></div>
+                          <div class="text-gray-500">نوع فاکتور: <strong class="text-gray-800">${escapeHtml(item.invoiceType || 'هزینه مشاعات')}</strong></div>
+                          <div class="text-[11px] text-gray-500 pt-0.5">${escapeHtml(item.date || '')}</div>
+                        </div>
+
+                        <div class="bg-white border border-warmborder rounded-xl px-3 py-2 text-center shrink-0">
+                          <div class="text-[10px] text-gray-500">مبلغ فاکتور</div>
+                          <div class="text-xs font-extrabold text-forest-dark mt-0.5">${formatRial(item.amount)}</div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 4. UNITS MANAGEMENT (مدیریت واحدهای ساختمان)
+     * Starts at 0 units, 0 with tenants, 0 vacant/needing follow-up.
+     * Includes "افزودن واحد +" and "ابزارها" (bulk add/remove, rename, formulas, reset).
+     * =========================================================================
+     */
+    function renderUnitsPage() {
+      const totalUnits = state.units.length;
+      const withTenantCount = state.units.filter(u => Boolean(u.hasTenant)).length;
+      const followUpCount = state.units.filter(u => {
+        const debt = (Number(u.ownerDebt) || 0) + (Number(u.tenantDebt) || 0);
+        return debt > 0 || !u.hasResident;
+      }).length;
+
+      const filtered = state.units.filter(u => {
+        const q = unitFilter.query.trim().toLowerCase();
+        const matchesQ = !q ||
+          (u.name || '').toLowerCase().includes(q) ||
+          (u.ownerName || '').toLowerCase().includes(q) ||
+          (u.tenantName || '').toLowerCase().includes(q) ||
+          (u.block || '').toLowerCase().includes(q);
+        if (!matchesQ) return false;
+        if (unitFilter.tab === 'TENANT') return Boolean(u.hasTenant);
+        if (unitFilter.tab === 'DEBTOR') return ((Number(u.ownerDebt) || 0) + (Number(u.tenantDebt) || 0)) > 0;
+        return true;
+      });
+
+      return `
+        ${state.bannerConfig.enabled && state.bannerConfig.text.trim() ? `
+          <div class="card-surface p-3 border-amber-brand/40 bg-amber-light/40 flex items-center justify-between gap-2">
+            <span class="text-xs font-bold text-gray-800">${escapeHtml(state.bannerConfig.text)}</span>
+            <button type="button" onclick="openModal('notifications')" class="px-2.5 py-1 rounded-lg bg-white border border-warmborder text-[11px] font-bold">
+              تنظیم متن
+            </button>
+          </div>
+        ` : ''}
+
+        <section class="card-surface p-4 space-y-3.5">
+          <div class="flex items-start gap-3">
+            <div class="w-11 h-11 rounded-2xl bg-amber-light border border-amber-brand/30 flex items-center justify-center text-xl shrink-0">
+              🏢
+            </div>
+            <div>
+              <h1 class="text-base font-extrabold text-gray-900">مدیریت واحدهای ساختمان</h1>
+              <p class="text-xs text-gray-500 mt-0.5">اطلاعات واحدها، ساکنین و وضعیت حساب‌ها را یکجا مدیریت کنید</p>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" onclick="openModal('unit-form')"
+              class="py-2.5 px-3 rounded-xl btn-amber text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm">
+              <span>افزودن واحد</span>
+              <span class="text-base leading-none">+</span>
+            </button>
+            <button type="button" onclick="openModal('unit-tools')"
+              class="py-2.5 px-3 rounded-xl bg-white border border-warmborder text-gray-800 text-xs font-bold flex items-center justify-center gap-1.5 hover:bg-ivory">
+              <span>⚙️</span>
+              <span>ابزارها</span>
+            </button>
+          </div>
+
+          <!-- Unit Counters (All 0 initially) -->
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="card-soft p-3">
+              <div class="flex items-center gap-1.5 text-xs text-gray-600">
+                <span>🏢</span>
+                <span>کل واحدها</span>
+              </div>
+              <div class="text-base font-extrabold text-gray-900 mt-1">${formatNumber(totalUnits)}</div>
+            </div>
+            <div class="card-soft p-3">
+              <div class="flex items-center gap-1.5 text-xs text-gray-600">
+                <span>👥</span>
+                <span>دارای مستاجر</span>
+              </div>
+              <div class="text-base font-extrabold text-amber-deep mt-1">${formatNumber(withTenantCount)}</div>
+            </div>
+            <div class="card-soft p-3 col-span-2 flex items-center justify-between">
+              <div class="flex items-center gap-2 text-xs text-gray-600">
+                <span>🏠</span>
+                <span>نیازمند پیگیری مالی / بدون ساکن</span>
+              </div>
+              <span class="text-base font-extrabold text-gray-900">${formatNumber(followUpCount)}</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Units Search & Filter Tabs -->
+        <section class="card-surface p-4 space-y-3">
+          <div>
+            <h2 class="text-sm font-extrabold text-gray-900">فهرست واحدها</h2>
+            <p class="text-[11px] text-gray-500">برای پیدا کردن سریع‌تر، نام واحد، نام ساکن یا شماره موبایل را جستجو کنید</p>
+          </div>
+
+          <input type="text" value="${escapeAttr(unitFilter.query)}" oninput="setUnitSearch(this.value)"
+            placeholder="جستجوی واحد یا ساکن..."
+            class="w-full px-3.5 py-2 rounded-xl bg-ivory/70 border border-warmborder text-xs focus:outline-none focus:border-forest" />
+
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <button type="button" onclick="setUnitTab('ALL')"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${unitFilter.tab === 'ALL' ? 'bg-forest text-white' : 'bg-ivory text-gray-700 border border-warmborder'}">
+              همه واحدها (${formatNumber(totalUnits)})
+            </button>
+            <button type="button" onclick="setUnitTab('TENANT')"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${unitFilter.tab === 'TENANT' ? 'bg-forest text-white' : 'bg-ivory text-gray-700 border border-warmborder'}">
+              دارای مستاجر (${formatNumber(withTenantCount)})
+            </button>
+            <button type="button" onclick="setUnitTab('DEBTOR')"
+              class="px-3 py-1.5 rounded-xl text-xs font-bold shrink-0 ${unitFilter.tab === 'DEBTOR' ? 'bg-forest text-white' : 'bg-ivory text-gray-700 border border-warmborder'}">
+              بدهکار
+            </button>
+          </div>
+
+          ${filtered.length === 0
+            ? `
+              <div class="card-soft p-6 text-center space-y-2">
+                <div class="text-sm font-bold text-gray-700">هیچ واحدی ثبت نشده است</div>
+                <p class="text-xs text-gray-500">برای افزودن واحد تکی از «افزودن واحد +» یا برای ساخت سریع چند واحد از «ابزارها» استفاده کنید.</p>
+              </div>
+            `
+            : `
+              <div class="space-y-3">
+                ${filtered.map(u => {
+                  const ownerDebt = Number(u.ownerDebt) || 0;
+                  const tenantDebt = Number(u.tenantDebt) || 0;
+                  return `
+                    <div class="card-soft p-3.5 space-y-2.5 border border-warmborder">
+                      <div class="flex items-start justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                          <div class="w-8 h-8 rounded-lg bg-white border border-warmborder flex items-center justify-center text-forest-dark">🏠</div>
+                          <div>
+                            <div class="text-sm font-extrabold text-gray-900">${escapeHtml(u.name)}</div>
+                            <div class="text-[11px] text-gray-500">
+                              ${u.block ? 'بلوک ' + escapeHtml(u.block) + ' • ' : ''}
+                              ${u.floor ? 'طبقه ' + escapeHtml(u.floor) : 'بدون طبقه'}
+                            </div>
+                          </div>
+                        </div>
+
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="openModal('unit-form', '${u.id}')" title="ویرایش واحد"
+                            class="px-2.5 py-1 rounded-lg bg-white border border-warmborder text-[11px] font-bold text-forest-dark hover:bg-forest-soft">
+                            ویرایش
+                          </button>
+                          <button type="button" onclick="deleteUnit('${u.id}')" title="حذف واحد"
+                            class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold hover:bg-red-100">
+                            حذف
+                          </button>
+                        </div>
+                      </div>
+
+                      <div class="flex flex-wrap gap-1.5">
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${u.hasTenant ? 'bg-amber-light text-amber-deep' : 'bg-white border border-warmborder text-gray-600'}">
+                          ${u.hasTenant ? 'دارای مستاجر' : 'بدون مستاجر'}
+                        </span>
+                        <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold ${u.hasResident ? 'bg-forest-soft text-forest-dark' : 'bg-white border border-warmborder text-gray-500'}">
+                          ${u.hasResident ? 'دارای ساکن' : 'خالی'}
+                        </span>
+                      </div>
+
+                      <div class="grid grid-cols-2 gap-2 pt-1">
+                        <div class="bg-white border border-warmborder rounded-xl p-2">
+                          <div class="text-[10px] text-gray-500">حساب مالک ${u.ownerName ? '(' + escapeHtml(u.ownerName) + ')' : ''}</div>
+                          <div class="text-xs font-extrabold mt-0.5 ${ownerDebt > 0 ? 'text-amber-deep' : 'text-gray-800'}">
+                            ${ownerDebt > 0 ? formatRial(ownerDebt) + ' بدهکار' : '۰ ریال'}
+                          </div>
+                        </div>
+                        <div class="bg-white border border-warmborder rounded-xl p-2">
+                          <div class="text-[10px] text-gray-500">حساب مستاجر ${u.tenantName ? '(' + escapeHtml(u.tenantName) + ')' : ''}</div>
+                          <div class="text-xs font-extrabold mt-0.5 ${tenantDebt > 0 ? 'text-amber-deep' : 'text-gray-800'}">
+                            ${tenantDebt > 0 ? formatRial(tenantDebt) + ' بدهکار' : '۰ ریال'}
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="grid grid-cols-3 gap-2 text-center pt-1 border-t border-warmborder text-[11px]">
+                        <div>
+                          <div class="text-gray-400">ساکنین</div>
+                          <div class="font-bold text-gray-800 mt-0.5">${formatNumber(u.residentsCount || 0)} نفر</div>
+                        </div>
+                        <div>
+                          <div class="text-gray-400">متراژ</div>
+                          <div class="font-bold text-gray-800 mt-0.5">${formatNumber(u.area || 0)} متر</div>
+                        </div>
+                        <div>
+                          <div class="text-gray-400">فرمول شارژ</div>
+                          <div class="font-bold text-gray-800 mt-0.5 truncate">${escapeHtml(u.chargeFormula || 'تسهیم مساوی بین واحدها')}</div>
+                        </div>
+                      </div>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+        </section>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 5. MODAL RENDERERS (Building, Banner, Payment, Purchase, Unit, Receipt,
+     *    Split Invoice, Profile, Firebase Config, Reset, Export)
+     * =========================================================================
+     */
+    function renderFirebaseConfigModal() {
+      const cfg = firebaseRuntime.lastConfig || {};
+      return `
+        <div class="space-y-3 text-xs">
+          <div class="card-soft p-3 flex items-center justify-between gap-2">
+            <div>
+              <div class="font-extrabold text-gray-900">وضعیت اتصال</div>
+              <div class="text-[11px] text-gray-600 mt-0.5">
+                ${firebaseRuntime.connected
+                  ? `پروژه فعال: <strong>${escapeHtml(cfg.projectId || '')}</strong>`
+                  : 'تنظیمات فایربیس را وارد کنید یا فایل را برای گیت‌هاب دریافت کنید.'}
+              </div>
+              ${firebaseRuntime.userId ? `<div class="text-[10px] text-gray-400 mt-0.5 break-all">شناسه کاربر: ${escapeHtml(firebaseRuntime.userId)}</div>` : ''}
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${firebaseRuntime.connected ? 'bg-forest-soft text-forest-dark' : 'bg-gray-200 text-gray-700'}">
+              ${firebaseRuntime.connected ? 'آنلاین' : 'آفلاین'}
+            </span>
+          </div>
+
+          <div class="card-soft p-3 space-y-2">
+            <div class="flex items-center justify-between">
+              <label class="font-bold text-gray-700">جایگذاری سریع JSON تنظیمات فایربیس</label>
+              <button type="button" onclick="applyPastedFirebaseJson()" class="px-2.5 py-1 rounded-lg bg-amber-light text-amber-deep font-bold text-[11px]">
+                اعمال JSON در فیلدها
+              </button>
+            </div>
+            <textarea id="firebase-json-paste" rows="3" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","storageBucket":"...","messagingSenderId":"...","appId":"..."}'
+              class="w-full p-2.5 rounded-xl bg-white border border-warmborder font-mono text-[11px] ltr text-left"></textarea>
+          </div>
+
+          <form onsubmit="handleConnectFirebase(event)" class="space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">apiKey *</label>
+                <input name="apiKey" required value="${escapeAttr(cfg.apiKey || '')}" placeholder="AIza..."
+                  class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder ltr text-left font-mono text-[11px]" />
+              </div>
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">projectId *</label>
+                <input name="projectId" required value="${escapeAttr(cfg.projectId || '')}" placeholder="my-building-app"
+                  class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder ltr text-left font-mono text-[11px]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">authDomain</label>
+                <input name="authDomain" value="${escapeAttr(cfg.authDomain || '')}" placeholder="project.firebaseapp.com"
+                  class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder ltr text-left font-mono text-[11px]" />
+              </div>
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">storageBucket</label>
+                <input name="storageBucket" value="${escapeAttr(cfg.storageBucket || '')}" placeholder="project.appspot.com"
+                  class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder ltr text-left font-mono text-[11px]" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">messagingSenderId</label>
+                <input name="messagingSenderId" value="${escapeAttr(cfg.messagingSenderId || '')}" placeholder="123456789"
+                  class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder ltr text-left font-mono text-[11px]" />
+              </div>
+              <div>
+                <label class="block font-bold text-gray-700 mb-1">appId</label>
+                <input name="appId" value="${escapeAttr(cfg.appId || '')}" placeholder="1:123:web:abc"
+                  class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder ltr text-left font-mono text-[11px]" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">شناسه مخزن داده (workspaceId)</label>
+              <input name="workspaceId" value="${escapeAttr(cfg.workspaceId || firebaseRuntime.appId || 'building-admin-panel')}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder ltr text-left font-mono text-[11px]" />
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button type="submit" class="flex-1 py-2.5 rounded-xl btn-forest font-extrabold">
+                ذخیره و اتصال
+              </button>
+              <button type="button" onclick="handleDisconnectFirebase()" class="px-3.5 py-2.5 rounded-xl bg-red-50 text-red-700 font-bold">
+                قطع اتصال
+              </button>
+            </div>
+          </form>
+        </div>
+      `;
+    }
+
+    function applyPastedFirebaseJson() {
+      const ta = document.getElementById('firebase-json-paste');
+      const form = document.querySelector('#modal-body form');
+      if (!ta || !form) return;
+      const raw = ta.value.trim();
+      if (!raw) {
+        showToast('ابتدا متن JSON را جایگذاری کنید', 'warning');
+        return;
+      }
+      try {
+        // Normalize JS object keys if user pasted unquoted keys like { apiKey: "..." }
+        const normalized = raw.replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":');
+        const parsed = JSON.parse(normalized);
+        ['apiKey', 'projectId', 'authDomain', 'storageBucket', 'messagingSenderId', 'appId', 'workspaceId'].forEach((key) => {
+          if (parsed[key] !== undefined && form.elements[key]) {
+            form.elements[key].value = String(parsed[key]);
+          }
+        });
+        showToast('اطلاعات فایربیس در فرم قرار گرفت');
+      } catch (err) {
+        showToast('فرمت JSON معتبر نیست', 'error');
+      }
+    }
+
+    async function handleConnectFirebase(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const newCfg = {
+        apiKey: (fd.get('apiKey') || '').trim(),
+        projectId: (fd.get('projectId') || '').trim(),
+        authDomain: (fd.get('authDomain') || '').trim(),
+        storageBucket: (fd.get('storageBucket') || '').trim(),
+        messagingSenderId: (fd.get('messagingSenderId') || '').trim(),
+        appId: (fd.get('appId') || '').trim(),
+        workspaceId: (fd.get('workspaceId') || 'building-admin-panel').trim()
+      };
+      if (!newCfg.apiKey || !newCfg.projectId) {
+        showToast('وارد کردن apiKey و projectId الزامی است', 'error');
+        return;
+      }
+      saveFirebaseConfigToStorage(newCfg);
+      firebaseRuntime.lastConfig = newCfg;
+      firebaseRuntime.appId = newCfg.workspaceId || 'building-admin-panel';
+
+      if (typeof firebaseRuntime.reconnect === 'function') {
+        const ok = await firebaseRuntime.reconnect(newCfg);
+        if (ok) {
+          closeModal();
+          render();
+          showToast('اتصال برقرار شد');
+          return;
+        }
+      }
+      updateFirebaseStatusUi();
+      showToast('تنظیمات فایربیس ذخیره شد', 'warning');
+    }
+
+    async function handleDisconnectFirebase() {
+      saveFirebaseConfigToStorage(null);
+      firebaseRuntime.lastConfig = null;
+      if (typeof firebaseRuntime.disconnect === 'function') {
+        await firebaseRuntime.disconnect();
+      }
+      firebaseRuntime.connected = false;
+      updateFirebaseStatusUi();
+      openModal('firebase-config');
+      showToast('وضعیت به آفلاین تغییر کرد');
+    }
+
+    function renderBuildingManagerModal() {
+      const currentB = getActiveBuilding();
+      return `
+        <div class="space-y-4">
+          <div class="card-soft p-3.5 space-y-2.5">
+            <div class="text-xs font-extrabold text-forest-dark">افزودن ساختمان جدید</div>
+            <form onsubmit="handleAddBuilding(event)" class="space-y-2.5">
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 mb-1">نام ساختمان یا مجتمع *</label>
+                <input name="name" required placeholder="مثلا: ساختمان سپهر یا مجتمع گلستان"
+                  class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder text-xs" />
+              </div>
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-700 mb-1">تعداد بلوک</label>
+                  <input name="blocks" type="number" min="1" value="1"
+                    class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder text-xs" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-gray-700 mb-1">تلفن / کد پستی</label>
+                  <input name="phone" placeholder="اختیاری"
+                    class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder text-xs" />
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-700 mb-1">آدرس ساختمان</label>
+                <input name="address" placeholder="خیابان، کوچه، پلاک..."
+                  class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder text-xs" />
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl btn-forest text-xs font-extrabold">
+                ثبت و فعال‌سازی ساختمان
+              </button>
+            </form>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-xs font-extrabold text-gray-800">ساختمان‌های ثبت‌شده (${formatNumber(state.buildings.length)})</div>
+            ${state.buildings.length === 0
+              ? `<div class="card-soft p-4 text-center text-xs text-gray-500">هنوز ساختمانی اضافه نشده است.</div>`
+              : state.buildings.map(b => `
+                <div class="card-soft p-3 flex items-center justify-between gap-2 ${b.id === state.activeBuildingId ? 'border-forest ring-1 ring-forest/30' : ''}">
+                  <div>
+                    <div class="text-xs font-extrabold text-gray-900">${escapeHtml(b.name)}</div>
+                    <div class="text-[11px] text-gray-500">${escapeHtml(b.address || 'بدون آدرس')}</div>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <button type="button" onclick="selectBuilding('${b.id}')"
+                      class="px-2.5 py-1 rounded-lg ${b.id === state.activeBuildingId ? 'bg-forest text-white' : 'bg-white border border-warmborder text-gray-700'} text-[11px] font-bold">
+                      ${b.id === state.activeBuildingId ? 'فعال' : 'انتخاب'}
+                    </button>
+                    <button type="button" onclick="deleteBuilding('${b.id}')"
+                      class="px-2 py-1 rounded-lg bg-red-50 text-red-600 text-[11px] font-bold">حذف</button>
+                  </div>
+                </div>
+              `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderBannerEditorModal() {
+      const cfg = state.bannerConfig;
+      return `
+        <form onsubmit="handleSaveBanner(event)" class="space-y-3">
+          <p class="text-xs text-gray-600 leading-relaxed">
+            متن اعلان بالای کارتابل را کاملاً به دلخواه خود تنظیم کنید یا غیرفعال نگه دارید. هیچ پیام از پیش تعیین‌شده‌ای نمایش داده نمی‌شود.
+          </p>
+          <label class="flex items-center gap-2 text-xs font-bold text-gray-800 cursor-pointer">
+            <input type="checkbox" name="enabled" ${cfg.enabled ? 'checked' : ''} class="w-4 h-4 accent-forest-dark" />
+            <span>نمایش بنر اعلان در بالای صفحات</span>
+          </label>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">متن اصلی اعلان</label>
+            <input name="text" value="${escapeAttr(cfg.text)}" placeholder="مثلا: مهلت پرداخت شارژ ماهانه تا پایان ماه است"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">توضیح تکمیلی (اختیاری)</label>
+            <input name="subtext" value="${escapeAttr(cfg.subtext)}" placeholder="توضیح کوتاه برای ساکنین یا مدیریت"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">متن دکمه اقدام</label>
+              <input name="actionLabel" value="${escapeAttr(cfg.actionLabel || 'مشاهده واحدها')}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">مقصد دکمه</label>
+              <select name="actionTarget" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="units" ${cfg.actionTarget === 'units' ? 'selected' : ''}>مدیریت واحدها</option>
+                <option value="payments" ${cfg.actionTarget === 'payments' ? 'selected' : ''}>پرداخت‌ها</option>
+                <option value="purchases" ${cfg.actionTarget === 'purchases' ? 'selected' : ''}>فاکتورهای خرید</option>
+                <option value="dashboard" ${cfg.actionTarget === 'dashboard' ? 'selected' : ''}>داشبورد</option>
+              </select>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button type="submit" class="flex-1 py-2.5 rounded-xl btn-forest text-xs font-extrabold">ذخیره تنظیمات اعلان</button>
+            <button type="button" onclick="clearBanner()" class="px-4 py-2.5 rounded-xl bg-red-50 text-red-700 text-xs font-bold">پاک کردن</button>
+          </div>
+        </form>
+      `;
+    }
+
+    function renderPaymentFormModal(editId) {
+      const existing = editId ? state.payments.find(p => p.id === editId) : null;
+      const todayShamsi = new Date().toLocaleDateString('fa-IR');
+      return `
+        <form onsubmit="handleSavePayment(event, '${editId || ''}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">عنوان پرداختی *</label>
+            <input name="title" required value="${escapeAttr(existing?.title || '')}" placeholder="مثلا: پرداخت قبض برق مشاعات یا هزینه سرویس"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">مبلغ (ریال) *</label>
+              <input name="amount" type="number" min="0" required value="${existing ? existing.amount : ''}" placeholder="۰"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">تاریخ</label>
+              <input name="date" value="${escapeAttr(existing?.date || todayShamsi)}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">نوع دریافت‌کننده</label>
+              <select name="recipientType" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="هزینه ساکنین" ${(existing?.recipientType === 'هزینه ساکنین') ? 'selected' : ''}>هزینه ساکنین</option>
+                <option value="اشخاص" ${(existing?.recipientType === 'اشخاص') ? 'selected' : ''}>اشخاص</option>
+                <option value="واحد" ${(existing?.recipientType === 'واحد') ? 'selected' : ''}>واحد</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">دریافت‌کننده / نام</label>
+              <input name="recipient" value="${escapeAttr(existing?.recipient || '')}" placeholder="نام شخص یا واحد"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">نوع پرداخت</label>
+              <select name="method" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="کارت به کارت" ${existing?.method === 'کارت به کارت' ? 'selected' : ''}>کارت به کارت</option>
+                <option value="پرداخت نقدی" ${existing?.method === 'پرداخت نقدی' ? 'selected' : ''}>پرداخت نقدی</option>
+                <option value="واریز به حساب" ${existing?.method === 'واریز به حساب' ? 'selected' : ''}>واریز به حساب</option>
+                <option value="کارتخوان" ${existing?.method === 'کارتخوان' ? 'selected' : ''}>کارتخوان</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">مبدا پرداخت (حساب / صندوق)</label>
+              <input name="source" value="${escapeAttr(existing?.source || '')}" placeholder="مثلا: حساب بانکی یا صندوق"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">
+            <input type="checkbox" name="hasImage" ${existing?.hasImage ? 'checked' : ''} class="w-4 h-4 accent-forest-dark" />
+            <span>دارای تصویر رسید / پیوست</span>
+          </label>
+          <button type="submit" class="w-full py-2.5 rounded-xl btn-forest text-xs font-extrabold">
+            ${existing ? 'ذخیره تغییرات پرداختی' : 'ثبت پرداختی'}
+          </button>
+        </form>
+      `;
+    }
+
+    function renderPurchaseFormModal(editId) {
+      const existing = editId ? state.purchases.find(p => p.id === editId) : null;
+      const todayShamsi = new Date().toLocaleDateString('fa-IR');
+      return `
+        <form onsubmit="handleSavePurchase(event, '${editId || ''}')" class="space-y-3">
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">عنوان فاکتور *</label>
+            <input name="title" required value="${escapeAttr(existing?.title || '')}" placeholder="مثلا: خرید لوازم نظافتی یا قطعه فنی"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">مبلغ فاکتور (ریال) *</label>
+              <input name="amount" type="number" min="0" required value="${existing ? existing.amount : ''}" placeholder="۰"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">تاریخ</label>
+              <input name="date" value="${escapeAttr(existing?.date || todayShamsi)}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">فروشنده</label>
+              <input name="vendor" value="${escapeAttr(existing?.vendor || '')}" placeholder="نام فروشگاه یا پیمانکار"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">نوع فاکتور</label>
+              <select name="invoiceType" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="هزینه مشاعات" ${existing?.invoiceType === 'هزینه مشاعات' ? 'selected' : ''}>هزینه مشاعات</option>
+                <option value="تاسیسات و نگهداری" ${existing?.invoiceType === 'تاسیسات و نگهداری' ? 'selected' : ''}>تاسیسات و نگهداری</option>
+                <option value="نظافت و خدمات" ${existing?.invoiceType === 'نظافت و خدمات' ? 'selected' : ''}>نظافت و خدمات</option>
+                <option value="سایر" ${existing?.invoiceType === 'سایر' ? 'selected' : ''}>سایر</option>
+              </select>
+            </div>
+          </div>
+          <label class="flex items-center gap-2 text-xs font-medium text-gray-700 cursor-pointer">
+            <input type="checkbox" name="hasImage" ${existing?.hasImage ? 'checked' : ''} class="w-4 h-4 accent-forest-dark" />
+            <span>دارای تصویر فاکتور</span>
+          </label>
+          <button type="submit" class="w-full py-2.5 rounded-xl btn-forest text-xs font-extrabold">
+            ${existing ? 'ذخیره تغییرات فاکتور' : 'ثبت فاکتور خرید'}
+          </button>
+        </form>
+      `;
+    }
+
+    function renderUnitFormModal(editId) {
+      const existing = editId ? state.units.find(u => u.id === editId) : null;
+      return `
+        <form onsubmit="handleSaveUnit(event, '${editId || ''}')" class="space-y-3">
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">نام / شماره واحد *</label>
+              <input name="name" required value="${escapeAttr(existing?.name || '')}" placeholder="مثلا: واحد ۱ یا ۱۰۱"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">بلوک</label>
+              <input name="block" value="${escapeAttr(existing?.block || '')}" placeholder="مثلا: الف یا ۱"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">طبقه</label>
+              <input name="floor" value="${escapeAttr(existing?.floor || '')}" placeholder="مثلا: ۱"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">متراژ (متر)</label>
+              <input name="area" type="number" min="0" value="${existing ? existing.area : 0}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">تعداد نفرات</label>
+              <input name="residentsCount" type="number" min="0" value="${existing ? existing.residentsCount : 0}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">نام مالک</label>
+              <input name="ownerName" value="${escapeAttr(existing?.ownerName || '')}" placeholder="اختیاری"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">نام مستاجر</label>
+              <input name="tenantName" value="${escapeAttr(existing?.tenantName || '')}" placeholder="اختیاری"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">بدهی مالک (ریال)</label>
+              <input name="ownerDebt" type="number" min="0" value="${existing ? existing.ownerDebt : 0}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">بدهی مستاجر (ریال)</label>
+              <input name="tenantDebt" type="number" min="0" value="${existing ? existing.tenantDebt : 0}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">فرمول شارژ</label>
+            <select name="chargeFormula" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+              <option value="تسهیم مساوی بین واحدها" ${existing?.chargeFormula === 'تسهیم مساوی بین واحدها' ? 'selected' : ''}>تسهیم مساوی بین واحدها</option>
+              <option value="بر اساس متراژ واحد" ${existing?.chargeFormula === 'بر اساس متراژ واحد' ? 'selected' : ''}>بر اساس متراژ واحد</option>
+              <option value="بر اساس تعداد نفرات" ${existing?.chargeFormula === 'بر اساس تعداد نفرات' ? 'selected' : ''}>بر اساس تعداد نفرات</option>
+              <option value="بر اساس متراژ - نفرات" ${existing?.chargeFormula === 'بر اساس متراژ - نفرات' ? 'selected' : ''}>بر اساس متراژ - نفرات</option>
+              <option value="شارژ اختصاصی" ${existing?.chargeFormula === 'شارژ اختصاصی' ? 'selected' : ''}>شارژ اختصاصی</option>
+            </select>
+          </div>
+
+          <div class="flex items-center gap-4 text-xs font-bold text-gray-700">
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" name="hasTenant" ${existing?.hasTenant ? 'checked' : ''} class="w-4 h-4 accent-forest-dark" />
+              <span>دارای مستاجر</span>
+            </label>
+            <label class="flex items-center gap-1.5 cursor-pointer">
+              <input type="checkbox" name="hasResident" ${existing ? existing.hasResident : true ? 'checked' : ''} class="w-4 h-4 accent-forest-dark" />
+              <span>دارای ساکن</span>
+            </label>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl btn-forest text-xs font-extrabold">
+            ${existing ? 'ذخیره تغییرات واحد' : 'ثبت واحد جدید'}
+          </button>
+        </form>
+      `;
+    }
+
+    function renderUnitToolsModal() {
+      return `
+        <div class="space-y-4 text-xs">
+          <!-- Bulk Create Units -->
+          <form onsubmit="handleBulkAddUnits(event)" class="card-soft p-3.5 space-y-2.5">
+            <div class="font-extrabold text-forest-dark">افزودن دسته‌ای واحدها</div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">پیشوند نام</label>
+                <input name="prefix" value="واحد " class="w-full px-2.5 py-2 rounded-xl bg-white border border-warmborder" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">شروع از شماره</label>
+                <input name="startNum" type="number" min="1" value="1" class="w-full px-2.5 py-2 rounded-xl bg-white border border-warmborder" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-gray-600 mb-1">تعداد واحد</label>
+                <input name="count" type="number" min="1" max="200" value="5" class="w-full px-2.5 py-2 rounded-xl bg-white border border-warmborder" />
+              </div>
+            </div>
+            <button type="submit" class="w-full py-2 rounded-xl btn-amber font-extrabold">ایجاد دسته‌ای واحدها</button>
+          </form>
+
+          <!-- Bulk Rename Units -->
+          <form onsubmit="handleBulkRenameUnits(event)" class="card-soft p-3.5 space-y-2.5">
+            <div class="font-extrabold text-forest-dark">تغییر نام / پیشوند همه واحدها</div>
+            <div class="flex gap-2">
+              <input name="newPrefix" required placeholder="پیشوند جدید (مثلا: سوئیت یا واحد )"
+                class="flex-1 px-3 py-2 rounded-xl bg-white border border-warmborder" />
+              <button type="submit" class="px-3.5 py-2 rounded-xl btn-forest font-bold shrink-0">اعمال نام</button>
+            </div>
+          </form>
+
+          <!-- Zero All Unit Debts & Delete All Units -->
+          <div class="card-soft p-3.5 space-y-2">
+            <div class="font-extrabold text-gray-800">ابزارهای سریع حساب و حذف</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="zeroAllUnitDebts()" class="py-2 px-3 rounded-xl bg-white border border-warmborder font-bold text-gray-800 hover:bg-gray-50">
+                صفر کردن بدهی همه واحدها
+              </button>
+              <button type="button" onclick="deleteAllUnits()" class="py-2 px-3 rounded-xl bg-red-50 border border-red-200 font-bold text-red-700 hover:bg-red-100">
+                حذف همه واحدها
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderReceiptFormModal() {
+      const todayShamsi = new Date().toLocaleDateString('fa-IR') + ' ' + new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+      return `
+        <form onsubmit="handleSaveReceipt(event)" class="space-y-3">
+          <div class="card-soft p-3 flex items-center gap-2.5">
+            <span class="text-xl">💵</span>
+            <div>
+              <div class="text-xs font-extrabold text-gray-900">ثبت سریع دریافتی</div>
+              <div class="text-[11px] text-gray-500">عنوان، پرداخت‌کننده، مقصد دریافت و مبلغ را وارد کنید</div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">عنوان دریافتی *</label>
+            <input name="title" required placeholder="مثلا: واریز شارژ ماهانه یا دریافتی"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">تاریخ</label>
+            <input name="date" value="${escapeAttr(todayShamsi)}"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">پرداخت‌کننده</label>
+            <select name="payerName" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+              <option value="پرداخت‌کننده عمومی">پرداخت‌کننده عمومی / سایر</option>
+              ${state.units.map(u => `<option value="${escapeAttr(u.name)}">${escapeHtml(u.name)}${u.ownerName ? ' (' + escapeHtml(u.ownerName) + ')' : ''}</option>`).join('')}
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">نوع دریافتی</label>
+              <select name="method" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="کارت به کارت">کارت به کارت</option>
+                <option value="واریز به حساب">واریز به حساب</option>
+                <option value="پرداخت نقدی">پرداخت نقدی</option>
+                <option value="کارتخوان">کارتخوان</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">مقصد واریز</label>
+              <select name="destination" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="bank">حساب بانکی ساختمان</option>
+                <option value="cashbox">صندوق ساختمان</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">مبلغ (ریال) *</label>
+              <input name="amount" type="number" min="1" required placeholder="مبلغ به ریال"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">شماره پیگیری</label>
+              <input name="trackingId" placeholder="اختیاری"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">توضیحات بیشتر</label>
+            <textarea name="notes" rows="2" placeholder="توضیحات تکمیلی..."
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs"></textarea>
+          </div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl btn-forest text-xs font-extrabold">
+            ذخیره دریافتی
+          </button>
+        </form>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * 6. COST ALLOCATION / SPLIT INVOICE (تقسیم مبلغ بین واحدها - فاکتور تسهیمی)
+     * Supports all 5 formulas from screenshot and live preview calculation.
+     * =========================================================================
+     */
+    function renderSplitInvoiceModal() {
+      const todayShamsi = new Date().toLocaleDateString('fa-IR') + ' ' + new Date().toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' });
+      return `
+        <form id="split-invoice-form" onsubmit="handleApplySplitInvoice(event)" class="space-y-3">
+          <div class="card-soft p-3 flex items-center gap-2.5">
+            <span class="text-xl">🧮</span>
+            <div>
+              <div class="text-xs font-extrabold text-gray-900">تقسیم مبلغ بین واحدها</div>
+              <div class="text-[11px] text-gray-500">محاسبه و تسهیم هزینه یا شارژ بین واحدهای ثبت‌شده</div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">عنوان فاکتور *</label>
+            <input name="title" required placeholder="مثلا: شارژ ماهانه یا هزینه تعمیر"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">تاریخ</label>
+              <input name="date" value="${escapeAttr(todayShamsi)}"
+                class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-gray-700 mb-1">بابت</label>
+              <select name="reason" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+                <option value="شارژ عمومی">شارژ عمومی</option>
+                <option value="هزینه مشاعات">هزینه مشاعات</option>
+                <option value="قبوض و خدمات">قبوض و خدمات</option>
+                <option value="تعمیرات">تعمیرات</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">انتخاب نوع فرمول *</label>
+            <select name="formula" id="split-formula-select" required class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+              <option value="equal">تسهیم مساوی بین واحدها</option>
+              <option value="area">تسهیم بر اساس متراژ واحد</option>
+              <option value="residents">تسهیم بر اساس تعداد نفرات</option>
+              <option value="area_residents">تسهیم بر اساس متراژ - نفرات</option>
+              <option value="general_charge">صدور شارژ عمومی بر اساس فرمول شارژ</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">جامعه هدف</label>
+            <select name="target" id="split-target-select" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs">
+              <option value="ALL">همه واحدها (${formatNumber(state.units.length)} واحد)</option>
+              <option value="RESIDENT">واحدهای دارای ساکن</option>
+              <option value="TENANT">واحدهای دارای مستاجر</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-gray-700 mb-1">مبلغ کل (ریال) *</label>
+            <input name="totalAmount" id="split-total-amount" type="number" min="1" required placeholder="مبلغ کل به ریال"
+              class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder text-xs" />
+          </div>
+
+          <div class="card-soft p-3 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-gray-800">فاکتور صادر نشود و فقط اطلاع‌رسانی شود</div>
+              <div class="text-[11px] text-gray-500">بدون ثبت بدهی در حساب واحدها</div>
+            </div>
+            <input type="checkbox" name="notifyOnly" class="w-4 h-4 accent-forest-dark" />
+          </div>
+
+          <div class="card-soft p-3 flex items-center justify-between">
+            <div>
+              <div class="text-xs font-bold text-gray-800">ارسال پیامک پس از ثبت</div>
+              <div class="text-[11px] text-gray-500">${state.profile.preferences.baleSmsEnabled ? 'فعال' : 'غیرفعال (مجوز پیامک بله تنظیم نشده)'}</div>
+            </div>
+            <input type="checkbox" name="sendSms" ${state.profile.preferences.baleSmsEnabled ? '' : 'disabled'} class="w-4 h-4 accent-amber-brand" />
+          </div>
+
+          <button type="button" onclick="calculateSplitPreview()"
+            class="w-full py-2.5 rounded-xl bg-amber-light border border-amber-brand/40 text-amber-deep text-xs font-extrabold flex items-center justify-center gap-1.5">
+            <span>🧮</span>
+            <span>نمایش محاسبه</span>
+          </button>
+
+          <div id="split-preview-box" class="hidden card-soft p-3 space-y-2 text-xs"></div>
+
+          <button type="submit" class="w-full py-2.5 rounded-xl btn-forest text-xs font-extrabold">
+            ثبت و اعمال تسهیم بین واحدها
+          </button>
+        </form>
+      `;
+    }
+
+    function computeSplitShares(totalAmount, formula, target) {
+      let targetUnits = [...state.units];
+      if (target === 'RESIDENT') {
+        targetUnits = targetUnits.filter(u => Boolean(u.hasResident));
+      } else if (target === 'TENANT') {
+        targetUnits = targetUnits.filter(u => Boolean(u.hasTenant));
+      }
+
+      if (targetUnits.length === 0) {
+        return { error: 'هیچ واحدی با شرایط انتخاب‌شده یافت نشد. ابتدا واحد اضافه کنید.' };
+      }
+
+      let weights = [];
+      if (formula === 'area') {
+        const totalArea = targetUnits.reduce((s, u) => s + (Number(u.area) || 0), 0);
+        weights = targetUnits.map(u => totalArea > 0 ? (Number(u.area) || 0) / totalArea : 1 / targetUnits.length);
+      } else if (formula === 'residents') {
+        const totalRes = targetUnits.reduce((s, u) => s + (Number(u.residentsCount) || 0), 0);
+        weights = targetUnits.map(u => totalRes > 0 ? (Number(u.residentsCount) || 0) / totalRes : 1 / targetUnits.length);
+      } else if (formula === 'area_residents') {
+        const scores = targetUnits.map(u => ((Number(u.area) || 0) * 0.6) + ((Number(u.residentsCount) || 0) * 10 * 0.4));
+        const totalScore = scores.reduce((s, v) => s + v, 0);
+        weights = scores.map(sc => totalScore > 0 ? sc / totalScore : 1 / targetUnits.length);
+      } else {
+        // 'equal' or 'general_charge'
+        weights = targetUnits.map(() => 1 / targetUnits.length);
+      }
+
+      const shares = targetUnits.map((u, idx) => ({
+        unit: u,
+        share: Math.round(totalAmount * weights[idx])
+      }));
+
+      return { shares };
+    }
+
+    function calculateSplitPreview() {
+      const totalAmount = Number(document.getElementById('split-total-amount')?.value) || 0;
+      const formula = document.getElementById('split-formula-select')?.value || 'equal';
+      const target = document.getElementById('split-target-select')?.value || 'ALL';
+      const box = document.getElementById('split-preview-box');
+
+      if (!box) return;
+      if (totalAmount <= 0) {
+        box.classList.remove('hidden');
+        box.innerHTML = `<div class="text-red-600 font-bold">لطفاً مبلغ کل را بزرگ‌تر از صفر وارد کنید.</div>`;
+        return;
+      }
+
+      const res = computeSplitShares(totalAmount, formula, target);
+      box.classList.remove('hidden');
+      if (res.error) {
+        box.innerHTML = `<div class="text-red-600 font-bold">${res.error}</div>`;
+        return;
+      }
+
+      box.innerHTML = `
+        <div class="font-extrabold text-forest-dark">پیش‌نمایش سهم هر واحد (${formatNumber(res.shares.length)} واحد):</div>
+        <div class="max-h-40 overflow-y-auto space-y-1.5 divide-y divide-warmborder">
+          ${res.shares.map(item => `
+            <div class="pt-1.5 flex items-center justify-between">
+              <span class="font-bold text-gray-800">${escapeHtml(item.unit.name)}</span>
+              <span class="font-extrabold text-amber-deep">${formatRial(item.share)}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+
+    function handleApplySplitInvoice(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const title = (fd.get('title') || '').trim();
+      const totalAmount = Number(fd.get('totalAmount')) || 0;
+      const formula = fd.get('formula') || 'equal';
+      const target = fd.get('target') || 'ALL';
+      const notifyOnly = fd.get('notifyOnly') === 'on';
+
+      if (!title || totalAmount <= 0) {
+        showToast('عنوان و مبلغ معتبر وارد کنید', 'error');
+        return;
+      }
+
+      const res = computeSplitShares(totalAmount, formula, target);
+      if (res.error) {
+        showToast(res.error, 'error');
+        return;
+      }
+
+      if (!notifyOnly) {
+        res.shares.forEach(({ unit, share }) => {
+          const targetUnit = state.units.find(u => u.id === unit.id);
+          if (targetUnit) {
+            if (targetUnit.hasTenant) {
+              targetUnit.tenantDebt = (Number(targetUnit.tenantDebt) || 0) + share;
+            } else {
+              targetUnit.ownerDebt = (Number(targetUnit.ownerDebt) || 0) + share;
+            }
+          }
+        });
+      }
+
+      logActivity('ثبت تسهیم مبلغ بین واحدها', `${title} (${formatRial(totalAmount)}) برای ${res.shares.length} واحد`);
+      saveState();
+      closeModal();
+      render();
+      showToast(notifyOnly ? 'اطلاع‌رسانی تسهیم ثبت شد' : 'مبلغ بین واحدها تسهیم و بدهی‌ها به‌روز شد');
+    }
+
+    /**
+     * =========================================================================
+     * 7. PROFILE & ACCOUNT MANAGEMENT (پروفایل کاربر و مدیریت حساب)
+     * =========================================================================
+     */
+    function renderProfileModal(tab = 'overview') {
+      const p = state.profile;
+      return `
+        <div class="space-y-4 text-xs">
+          <div class="card-soft p-3.5 flex items-center justify-between">
+            <div>
+              <div class="text-sm font-extrabold text-gray-900">${escapeHtml(p.fullName)}</div>
+              <div class="text-[11px] text-gray-500">${escapeHtml(p.role)} ${p.phone ? '• ' + escapeHtml(p.phone) : ''}</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-forest-soft text-forest-dark font-bold text-[11px]">حساب فعال</span>
+          </div>
+
+          <div class="space-y-2">
+            <!-- ویرایش مشخصات -->
+            <details class="card-soft p-3" open>
+              <summary class="font-extrabold text-gray-900 cursor-pointer flex items-center justify-between">
+                <span>✏️ ویرایش مشخصات</span>
+                <span class="text-[11px] text-gray-400">نام، شماره همراه و اطلاعات هویتی</span>
+              </summary>
+              <form onsubmit="handleSaveProfile(event)" class="mt-3 space-y-2.5">
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">نام و نام خانوادگی</label>
+                    <input name="fullName" value="${escapeAttr(p.fullName)}" class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">شماره همراه</label>
+                    <input name="phone" value="${escapeAttr(p.phone)}" placeholder="09..." class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder" />
+                  </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">کد ملی</label>
+                    <input name="nationalId" value="${escapeAttr(p.nationalId)}" class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder" />
+                  </div>
+                  <div>
+                    <label class="block text-[11px] font-bold text-gray-600 mb-1">سمت</label>
+                    <input name="role" value="${escapeAttr(p.role)}" class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder" />
+                  </div>
+                </div>
+                <button type="submit" class="w-full py-2 rounded-xl btn-forest font-bold">ذخیره مشخصات</button>
+              </form>
+            </details>
+
+            <!-- تنظیمات کاربر -->
+            <details class="card-soft p-3" open>
+              <summary class="font-extrabold text-gray-900 cursor-pointer flex items-center justify-between">
+                <span>⚙️ تنظیمات کاربر</span>
+                <span class="text-[11px] text-gray-400">ترجیحات حساب و پیامک</span>
+              </summary>
+              <form onsubmit="handleSavePreferences(event)" class="mt-3 space-y-2.5">
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="font-bold text-gray-700">محاسبه خودکار مجموع بدهی از واحدها</span>
+                  <input type="checkbox" name="autoCalcDebt" ${p.preferences.autoCalcDebt ? 'checked' : ''} class="w-4 h-4 accent-forest-dark" />
+                </label>
+                <label class="flex items-center justify-between cursor-pointer">
+                  <span class="font-bold text-gray-700">فعال‌سازی ماژول ارسال پیامک در بله</span>
+                  <input type="checkbox" name="baleSmsEnabled" ${p.preferences.baleSmsEnabled ? 'checked' : ''} class="w-4 h-4 accent-forest-dark" />
+                </label>
+                <button type="submit" class="w-full py-2 rounded-xl bg-white border border-warmborder font-bold text-forest-dark hover:bg-gray-50">
+                  ذخیره تنظیمات کاربر
+                </button>
+              </form>
+            </details>
+
+            <!-- دستگاه‌های متصل -->
+            <details class="card-soft p-3">
+              <summary class="font-extrabold text-gray-900 cursor-pointer">📱 دستگاه‌های متصل</summary>
+              <div class="mt-2.5 space-y-1.5">
+                ${p.sessions.map(s => `
+                  <div class="bg-white border border-warmborder rounded-xl p-2.5 flex items-center justify-between">
+                    <span>${escapeHtml(s.device)}</span>
+                    <span class="text-[11px] font-bold text-forest-dark">${escapeHtml(s.location)}</span>
+                  </div>
+                `).join('')}
+              </div>
+            </details>
+
+            <!-- فعالیت‌های من -->
+            <details class="card-soft p-3">
+              <summary class="font-extrabold text-gray-900 cursor-pointer">🕒 فعالیت‌های من (${formatNumber(p.activities.length)})</summary>
+              <div class="mt-2.5 space-y-1.5 max-h-36 overflow-y-auto">
+                ${p.activities.length === 0
+                  ? `<div class="text-gray-500 text-center py-2">هنوز فعالیتی ثبت نشده است.</div>`
+                  : p.activities.map(a => `
+                    <div class="bg-white border border-warmborder rounded-xl p-2.5">
+                      <div class="font-bold text-gray-800">${escapeHtml(a.title)}</div>
+                      ${a.detail ? `<div class="text-[11px] text-gray-500">${escapeHtml(a.detail)}</div>` : ''}
+                      <div class="text-[10px] text-gray-400 mt-0.5">${escapeHtml(a.date)}</div>
+                    </div>
+                  `).join('')}
+              </div>
+            </details>
+
+            <!-- تاریخچه صورتجلسات -->
+            <details class="card-soft p-3">
+              <summary class="font-extrabold text-gray-900 cursor-pointer">📄 تاریخچه صورتجلسات (${formatNumber(p.minutesHistory.length)})</summary>
+              <div class="mt-2.5 space-y-2">
+                ${p.minutesHistory.length === 0
+                  ? `<div class="text-gray-500 text-center py-2">صورتجلسه‌ای ثبت نشده است.</div>`
+                  : p.minutesHistory.map(m => `
+                    <div class="bg-white border border-warmborder rounded-xl p-2.5">
+                      <div class="font-bold text-gray-800">${escapeHtml(m.title)}</div>
+                      <div class="text-[11px] text-gray-500">${escapeHtml(m.date)}</div>
+                    </div>
+                  `).join('')}
+                <form onsubmit="handleAddMinute(event)" class="flex gap-1.5 pt-1">
+                  <input name="title" required placeholder="عنوان صورتجلسه جدید..." class="flex-1 px-2.5 py-1.5 rounded-lg bg-white border border-warmborder" />
+                  <button type="submit" class="px-3 py-1.5 rounded-lg btn-forest font-bold">ثبت</button>
+                </form>
+              </div>
+            </details>
+          </div>
+
+          <button type="button" onclick="closeModal(); openModal('reset-confirm');"
+            class="w-full py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 font-extrabold">
+            خروج از حساب و پاکسازی پیش‌فرض‌ها
+          </button>
+        </div>
+      `;
+    }
+
+    function renderQuickToolModal(payload) {
+      const type = payload?.type || '';
+      if (type === 'balances') {
+        return `
+          <form onsubmit="handleSaveBalances(event)" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">موجودی صندوق‌ها (ریال)</label>
+              <input name="cashboxBalance" type="number" min="0" value="${state.finances.cashboxBalance || 0}" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder" />
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">موجودی بانک‌ها (ریال)</label>
+              <input name="bankBalance" type="number" min="0" value="${state.finances.bankBalance || 0}" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder" />
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">در انتظار ارسال به بانک (ریال)</label>
+              <input name="pendingBank" type="number" min="0" value="${state.finances.pendingBank || 0}" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder" />
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">اعتبار پیامک (ریال)</label>
+              <input name="smsCredit" type="number" min="0" value="${state.finances.smsCredit || 0}" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl btn-forest font-extrabold">ذخیره موجودی‌ها</button>
+          </form>
+        `;
+      }
+
+      if (type === 'reminders') {
+        return `
+          <div class="space-y-3 text-xs">
+            <form onsubmit="handleAddReminder(event)" class="card-soft p-3 space-y-2">
+              <div class="font-extrabold text-forest-dark">افزودن یادآوری جدید</div>
+              <input name="title" required placeholder="عنوان یادآوری..." class="w-full px-3 py-2 rounded-xl bg-white border border-warmborder" />
+              <div class="grid grid-cols-2 gap-2">
+                <select name="status" class="px-2.5 py-2 rounded-xl bg-white border border-warmborder">
+                  <option value="today">امروز</option>
+                  <option value="overdue">معوق</option>
+                  <option value="pending">انجام نشده</option>
+                </select>
+                <input name="time" placeholder="زمان (مثلا: ۱۴۰۵/۰۹/۱۵)" class="px-2.5 py-2 rounded-xl bg-white border border-warmborder" />
+              </div>
+              <button type="submit" class="w-full py-2 rounded-xl btn-amber font-extrabold">افزودن یادآوری</button>
+            </form>
+            <div class="space-y-1.5">
+              ${state.reminders.length === 0
+                ? `<div class="text-center text-gray-500 py-3">یادآوری ثبت نشده است.</div>`
+                : state.reminders.map(r => `
+                  <div class="card-soft p-2.5 flex items-center justify-between">
+                    <div>
+                      <div class="font-bold text-gray-800">${escapeHtml(r.title)}</div>
+                      <div class="text-[11px] text-gray-500">${escapeHtml(r.time || '')}</div>
+                    </div>
+                    <button type="button" onclick="deleteReminder('${r.id}')" class="px-2 py-1 rounded bg-red-50 text-red-600 font-bold">حذف</button>
+                  </div>
+                `).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      if (type === 'flow') {
+        return `
+          <form onsubmit="handleAddFlowPoint(event)" class="space-y-3 text-xs">
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">انتخاب ماه</label>
+              <select name="monthIndex" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder">
+                ${state.finances.monthlyFlow.map((m, i) => `<option value="${i}">${m.month}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">دریافتی (ریال)</label>
+              <input name="receipt" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder" />
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">هزینه (ریال)</label>
+              <input name="expense" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder" />
+            </div>
+            <div>
+              <label class="block font-bold text-gray-700 mb-1">درآمد (ریال)</label>
+              <input name="income" type="number" min="0" value="0" class="w-full px-3 py-2 rounded-xl bg-ivory border border-warmborder" />
+            </div>
+            <button type="submit" class="w-full py-2.5 rounded-xl btn-forest font-extrabold">به‌روزرسانی نمودار</button>
+          </form>
+        `;
+      }
+
+      return `
+        <div class="space-y-3 text-xs">
+          <div class="card-soft p-4 space-y-1.5">
+            <div class="font-extrabold text-gray-900">${escapeHtml(payload?.label || 'بخش مدیریتی')}</div>
+            <p class="text-gray-600 leading-relaxed">
+              این بخش کاملاً آماده برای ورود اطلاعات واقعی ساختمان شماست و هیچ داده آزمایشی یا پیش‌فرض مزاحمی در آن وجود ندارد.
+            </p>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeModal(); navigateTo('units');" class="flex-1 py-2 rounded-xl btn-forest font-bold">مدیریت واحدها</button>
+            <button type="button" onclick="closeModal(); navigateTo('payments');" class="flex-1 py-2 rounded-xl bg-ivory border border-warmborder font-bold text-gray-800">پرداخت‌ها</button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResetConfirmModal() {
+      return `
+        <div class="space-y-3 text-xs">
+          <div class="card-soft p-3.5 border-red-200 bg-red-50/60 text-red-800 leading-relaxed">
+            با اجرای این عملیات، تمام واحدها، پرداختی‌ها، فاکتورهای خرید، دریافتی‌ها، یادآوری‌ها و موجودی‌ها به صفر بازمی‌گردند تا کارتابل کاملاً تمیز برای شروع مجدد آماده شود.
+          </div>
+          <div class="flex gap-2">
+            <button type="button" onclick="performFullReset()" class="flex-1 py-2.5 rounded-xl bg-red-600 text-white font-extrabold">
+              بله، همه موارد را صفر کن
+            </button>
+            <button type="button" onclick="closeModal()" class="px-4 py-2.5 rounded-xl bg-ivory border border-warmborder font-bold text-gray-700">
+              انصراف
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderExportModal() {
+      const jsonStr = JSON.stringify(state, null, 2);
+      return `
+        <div class="space-y-3 text-xs">
+          <p class="text-gray-600">می‌توانید کد کامل این صفحه HTML را برای قرار دادن در گیت‌هاب دانلود کنید یا نسخه JSON داده‌ها را کپی نمایید.</p>
+          <div class="flex gap-2">
+            <button type="button" onclick="downloadHtmlFile()" class="flex-1 py-2.5 rounded-xl btn-amber font-extrabold">
+              دانلود فایل index.html برای گیت‌هاب
+            </button>
+            <button type="button" onclick="copyExportJson()" class="flex-1 py-2.5 rounded-xl btn-forest font-extrabold">
+              کپی JSON در کلیپ‌بورد
+            </button>
+          </div>
+          <textarea id="export-json-area" readonly rows="9" class="w-full p-2.5 rounded-xl bg-gray-900 text-emerald-300 font-mono text-[11px] ltr text-left">${escapeHtml(jsonStr)}</textarea>
+        </div>
+      `;
+    }
+
+    /**
+     * =========================================================================
+     * FORM & ACTION HANDLERS (CRUD, FILTERS, BULK TOOLS, RESET, EXPORT)
+     * =========================================================================
+     */
+    function handleAddBuilding(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = (fd.get('name') || '').trim();
+      if (!name) return;
+      const newBuilding = {
+        id: 'b-' + Date.now(),
+        name,
+        blocks: Number(fd.get('blocks')) || 1,
+        phone: (fd.get('phone') || '').trim(),
+        address: (fd.get('address') || '').trim()
+      };
+      state.buildings.push(newBuilding);
+      state.activeBuildingId = newBuilding.id;
+      logActivity('افزودن ساختمان', name);
+      saveState();
+      closeModal();
+      render();
+      showToast('ساختمان ثبت و فعال شد');
+    }
+
+    function selectBuilding(id) {
+      state.activeBuildingId = id;
+      saveState();
+      openModal('building-manager');
+      render();
+      showToast('ساختمان فعال تغییر کرد');
+    }
+
+    function deleteBuilding(id) {
+      state.buildings = state.buildings.filter(b => b.id !== id);
+      if (state.activeBuildingId === id) {
+        state.activeBuildingId = state.buildings[0]?.id || null;
+      }
+      saveState();
+      openModal('building-manager');
+      render();
+      showToast('ساختمان حذف شد');
+    }
+
+    function handleSaveBanner(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.bannerConfig = {
+        enabled: fd.get('enabled') === 'on',
+        text: (fd.get('text') || '').trim(),
+        subtext: (fd.get('subtext') || '').trim(),
+        actionLabel: (fd.get('actionLabel') || 'مشاهده واحدها').trim(),
+        actionTarget: fd.get('actionTarget') || 'units'
+      };
+      saveState();
+      closeModal();
+      render();
+      showToast('تنظیمات اعلان ذخیره شد');
+    }
+
+    function clearBanner() {
+      state.bannerConfig = {
+        enabled: false,
+        text: '',
+        subtext: '',
+        actionLabel: 'مشاهده واحدها',
+        actionTarget: 'units'
+      };
+      saveState();
+      closeModal();
+      render();
+      showToast('بنر اعلان پاک شد');
+    }
+
+    function handleSavePayment(e, editId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        title: (fd.get('title') || '').trim(),
+        amount: Number(fd.get('amount')) || 0,
+        date: (fd.get('date') || '').trim(),
+        recipientType: fd.get('recipientType') || 'هزینه ساکنین',
+        recipient: (fd.get('recipient') || '').trim(),
+        method: fd.get('method') || 'کارت به کارت',
+        source: (fd.get('source') || '').trim(),
+        hasImage: fd.get('hasImage') === 'on'
+      };
+      if (editId) {
+        const idx = state.payments.findIndex(p => p.id === editId);
+        if (idx > -1) {
+          state.payments[idx] = { ...state.payments[idx], ...payload };
+          logActivity('ویرایش پرداختی', `${payload.title} (${formatRial(payload.amount)})`);
+        }
+      } else {
+        state.payments.unshift({
+          id: 'pay-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          code: String(Math.floor(10000 + Math.random() * 89999)),
+          ...payload
+        });
+        logActivity('ثبت پرداختی جدید', `${payload.title} (${formatRial(payload.amount)})`);
+      }
+      saveState();
+      closeModal();
+      render();
+      showToast(editId ? 'پرداختی ویرایش شد' : 'پرداختی ثبت شد');
+    }
+
+    function deletePayment(id) {
+      state.payments = state.payments.filter(p => p.id !== id);
+      selectedPaymentIds.delete(id);
+      logActivity('حذف پرداختی', id);
+      saveState();
+      render();
+      showToast('پرداختی حذف شد');
+    }
+
+    function toggleSelectPayment(id) {
+      if (selectedPaymentIds.has(id)) selectedPaymentIds.delete(id);
+      else selectedPaymentIds.add(id);
+      render();
+    }
+
+    function toggleSelectAllPayments() {
+      const filtered = getFilteredPayments();
+      if (selectedPaymentIds.size === filtered.length && filtered.length > 0) {
+        selectedPaymentIds.clear();
+      } else {
+        selectedPaymentIds = new Set(filtered.map(p => p.id));
+      }
+      render();
+    }
+
+    function deleteSelectedPayments() {
+      state.payments = state.payments.filter(p => !selectedPaymentIds.has(p.id));
+      selectedPaymentIds.clear();
+      saveState();
+      render();
+      showToast('موارد انتخاب‌شده حذف شدند');
+    }
+
+    function togglePaymentFilter() { paymentFilter.open = !paymentFilter.open; render(); }
+    function setPaymentSearch(q) { paymentFilter.query = q; render(); }
+    function setPaymentMethodFilter(m) { paymentFilter.method = m; render(); }
+    function setPaymentRecipientFilter(rt) { paymentFilter.recipientType = rt; render(); }
+
+    function handleSavePurchase(e, editId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        title: (fd.get('title') || '').trim(),
+        amount: Number(fd.get('amount')) || 0,
+        date: (fd.get('date') || '').trim(),
+        vendor: (fd.get('vendor') || '').trim(),
+        invoiceType: fd.get('invoiceType') || 'هزینه مشاعات',
+        category: 'هزینه ساکنین',
+        hasImage: fd.get('hasImage') === 'on'
+      };
+      if (editId) {
+        const idx = state.purchases.findIndex(p => p.id === editId);
+        if (idx > -1) {
+          state.purchases[idx] = { ...state.purchases[idx], ...payload };
+          logActivity('ویرایش فاکتور خرید', payload.title);
+        }
+      } else {
+        state.purchases.unshift({
+          id: 'pur-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          code: String(Math.floor(10000 + Math.random() * 89999)),
+          ...payload
+        });
+        logActivity('ثبت فاکتور خرید', payload.title);
+      }
+      saveState();
+      closeModal();
+      render();
+      showToast(editId ? 'فاکتور ویرایش شد' : 'فاکتور خرید ثبت شد');
+    }
+
+    function deletePurchase(id) {
+      state.purchases = state.purchases.filter(p => p.id !== id);
+      selectedPurchaseIds.delete(id);
+      saveState();
+      render();
+      showToast('فاکتور خرید حذف شد');
+    }
+
+    function toggleSelectPurchase(id) {
+      if (selectedPurchaseIds.has(id)) selectedPurchaseIds.delete(id);
+      else selectedPurchaseIds.add(id);
+      render();
+    }
+
+    function toggleSelectAllPurchases() {
+      const filtered = getFilteredPurchases();
+      if (selectedPurchaseIds.size === filtered.length && filtered.length > 0) {
+        selectedPurchaseIds.clear();
+      } else {
+        selectedPurchaseIds = new Set(filtered.map(p => p.id));
+      }
+      render();
+    }
+
+    function deleteSelectedPurchases() {
+      state.purchases = state.purchases.filter(p => !selectedPurchaseIds.has(p.id));
+      selectedPurchaseIds.clear();
+      saveState();
+      render();
+      showToast('فاکتورهای انتخاب‌شده حذف شدند');
+    }
+
+    function togglePurchaseFilter() { purchaseFilter.open = !purchaseFilter.open; render(); }
+    function setPurchaseSearch(q) { purchaseFilter.query = q; render(); }
+    function setPurchaseTypeFilter(t) { purchaseFilter.invoiceType = t; render(); }
+
+    function handleSaveUnit(e, editId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const payload = {
+        name: (fd.get('name') || '').trim(),
+        block: (fd.get('block') || '').trim(),
+        floor: (fd.get('floor') || '').trim(),
+        area: Number(fd.get('area')) || 0,
+        residentsCount: Number(fd.get('residentsCount')) || 0,
+        ownerName: (fd.get('ownerName') || '').trim(),
+        tenantName: (fd.get('tenantName') || '').trim(),
+        ownerDebt: Number(fd.get('ownerDebt')) || 0,
+        tenantDebt: Number(fd.get('tenantDebt')) || 0,
+        chargeFormula: fd.get('chargeFormula') || 'تسهیم مساوی بین واحدها',
+        hasTenant: fd.get('hasTenant') === 'on',
+        hasResident: fd.get('hasResident') === 'on'
+      };
+      if (editId) {
+        const idx = state.units.findIndex(u => u.id === editId);
+        if (idx > -1) state.units[idx] = { ...state.units[idx], ...payload };
+      } else {
+        state.units.push({
+          id: 'u-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+          ...payload
+        });
+      }
+      saveState();
+      closeModal();
+      render();
+      showToast(editId ? 'واحد ویرایش شد' : 'واحد جدید ثبت شد');
+    }
+
+    function deleteUnit(id) {
+      state.units = state.units.filter(u => u.id !== id);
+      saveState();
+      render();
+      showToast('واحد حذف شد');
+    }
+
+    function handleBulkAddUnits(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const prefix = fd.get('prefix') || 'واحد ';
+      const startNum = Math.max(1, Number(fd.get('startNum')) || 1);
+      const count = Math.min(200, Math.max(1, Number(fd.get('count')) || 1));
+      for (let i = 0; i < count; i++) {
+        state.units.push({
+          id: 'u-' + Date.now() + '-' + i + '-' + Math.random().toString(36).slice(2, 5),
+          name: `${prefix}${startNum + i}`,
+          block: '',
+          floor: '',
+          area: 0,
+          residentsCount: 0,
+          ownerName: '',
+          tenantName: '',
+          ownerDebt: 0,
+          tenantDebt: 0,
+          chargeFormula: 'تسهیم مساوی بین واحدها',
+          hasTenant: false,
+          hasResident: true
+        });
+      }
+      saveState();
+      closeModal();
+      render();
+      showToast(`${formatNumber(count)} واحد اضافه شد`);
+    }
+
+    function handleBulkRenameUnits(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const newPrefix = fd.get('newPrefix') || 'واحد ';
+      state.units.forEach((u, idx) => {
+        u.name = `${newPrefix}${idx + 1}`;
+      });
+      saveState();
+      closeModal();
+      render();
+      showToast('نام واحدها به‌روزرسانی شد');
+    }
+
+    function zeroAllUnitDebts() {
+      state.units.forEach(u => {
+        u.ownerDebt = 0;
+        u.tenantDebt = 0;
+      });
+      state.finances.debtTotal = 0;
+      saveState();
+      closeModal();
+      render();
+      showToast('بدهی همه واحدها صفر شد');
+    }
+
+    function deleteAllUnits() {
+      state.units = [];
+      state.finances.debtTotal = 0;
+      saveState();
+      closeModal();
+      render();
+      showToast('همه واحدها حذف شدند');
+    }
+
+    function setUnitSearch(q) { unitFilter.query = q; render(); }
+    function setUnitTab(t) { unitFilter.tab = t; render(); }
+
+    function handleSaveReceipt(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const amount = Number(fd.get('amount')) || 0;
+      const dest = fd.get('destination') || 'bank';
+      const receipt = {
+        id: 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        title: (fd.get('title') || '').trim(),
+        date: (fd.get('date') || '').trim(),
+        payerName: fd.get('payerName') || 'پرداخت‌کننده عمومی',
+        method: fd.get('method') || 'کارت به کارت',
+        destination: dest,
+        amount,
+        trackingId: (fd.get('trackingId') || '').trim(),
+        notes: (fd.get('notes') || '').trim()
+      };
+      state.receipts.unshift(receipt);
+      if (dest === 'bank') {
+        state.finances.bankBalance = (Number(state.finances.bankBalance) || 0) + amount;
+      } else {
+        state.finances.cashboxBalance = (Number(state.finances.cashboxBalance) || 0) + amount;
+      }
+      logActivity('ثبت دریافتی', `${receipt.title} (${formatRial(amount)})`);
+      saveState();
+      closeModal();
+      render();
+      showToast('دریافتی ثبت و موجودی به‌روز شد');
+    }
+
+    function deleteReceipt(id) {
+      const target = state.receipts.find(r => r.id === id);
+      if (target) {
+        const amt = Number(target.amount) || 0;
+        if (target.destination === 'bank') {
+          state.finances.bankBalance = Math.max(0, (Number(state.finances.bankBalance) || 0) - amt);
+        } else {
+          state.finances.cashboxBalance = Math.max(0, (Number(state.finances.cashboxBalance) || 0) - amt);
+        }
+      }
+      state.receipts = state.receipts.filter(r => r.id !== id);
+      saveState();
+      render();
+      showToast('دریافتی حذف شد');
+    }
+
+    function handleSaveProfile(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.profile.fullName = (fd.get('fullName') || 'مدیر ساختمان').trim();
+      state.profile.phone = (fd.get('phone') || '').trim();
+      state.profile.nationalId = (fd.get('nationalId') || '').trim();
+      state.profile.role = (fd.get('role') || 'مدیر اصلی ساختمان').trim();
+      saveState();
+      render();
+      showToast('مشخصات حساب ذخیره شد');
+    }
+
+    function handleSavePreferences(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.profile.preferences.autoCalcDebt = fd.get('autoCalcDebt') === 'on';
+      state.profile.preferences.baleSmsEnabled = fd.get('baleSmsEnabled') === 'on';
+      saveState();
+      render();
+      showToast('تنظیمات کاربر ذخیره شد');
+    }
+
+    function handleAddMinute(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const title = (fd.get('title') || '').trim();
+      if (!title) return;
+      state.profile.minutesHistory.unshift({
+        id: 'min-' + Date.now(),
+        title,
+        date: new Date().toLocaleDateString('fa-IR')
+      });
+      saveState();
+      openModal('profile');
+      showToast('صورتجلسه ثبت شد');
+    }
+
+    function handleSaveBalances(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.finances.cashboxBalance = Number(fd.get('cashboxBalance')) || 0;
+      state.finances.bankBalance = Number(fd.get('bankBalance')) || 0;
+      state.finances.pendingBank = Number(fd.get('pendingBank')) || 0;
+      state.finances.smsCredit = Number(fd.get('smsCredit')) || 0;
+      saveState();
+      closeModal();
+      render();
+      showToast('موجودی‌ها ذخیره شدند');
+    }
+
+    function handleAddReminder(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const title = (fd.get('title') || '').trim();
+      if (!title) return;
+      state.reminders.unshift({
+        id: 'rem-' + Date.now(),
+        title,
+        status: fd.get('status') || 'today',
+        time: (fd.get('time') || '').trim()
+      });
+      state.finances.nextReminderTitle = title;
+      state.finances.nextReminderTime = (fd.get('time') || '').trim();
+      saveState();
+      openModal('quick-tool', { label: 'مدیریت یادآوری‌ها', type: 'reminders' });
+      render();
+      showToast('یادآوری اضافه شد');
+    }
+
+    function deleteReminder(id) {
+      state.reminders = state.reminders.filter(r => r.id !== id);
+      saveState();
+      openModal('quick-tool', { label: 'مدیریت یادآوری‌ها', type: 'reminders' });
+      render();
+      showToast('یادآوری حذف شد');
+    }
+
+    function handleAddFlowPoint(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const idx = Number(fd.get('monthIndex')) || 0;
+      if (state.finances.monthlyFlow[idx]) {
+        state.finances.monthlyFlow[idx].receipt = Number(fd.get('receipt')) || 0;
+        state.finances.monthlyFlow[idx].expense = Number(fd.get('expense')) || 0;
+        state.finances.monthlyFlow[idx].income = Number(fd.get('income')) || 0;
+      }
+      saveState();
+      closeModal();
+      render();
+      showToast('نمودار جریان مالی به‌روز شد');
+    }
+
+    function handleQuickAccess(id, label) {
+      if (id === 'settings') {
+        openModal('building-manager');
+        return;
+      }
+      if (id === 'reminders') {
+        openModal('quick-tool', { label, type: 'reminders' });
+        return;
+      }
+      openModal('quick-tool', { label, type: id });
+    }
+
+    function performFullReset() {
+      const savedBanner = state.bannerConfig;
+      state = createCleanState();
+      state.bannerConfig = savedBanner;
+      saveState();
+      closeModal();
+      render();
+      showToast('همه موارد به صفر بازگشتند');
+    }
+
+    function copyExportJson() {
+      const area = document.getElementById('export-json-area');
+      if (!area) return;
+      area.select();
+      try {
+        document.execCommand('copy');
+        showToast('متن JSON کپی شد');
+      } catch (err) {
+        showToast('امکان کپی خودکار نبود؛ متن را دستی انتخاب کنید', 'warning');
+      }
+    }
+
+    function downloadHtmlFile() {
+      try {
+        const htmlContent = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'index.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('فایل index.html دانلود شد');
+      } catch (err) {
+        showToast('خطا در دانلود فایل', 'error');
+      }
+    }
+
+    function toggleRowMenu(menuId) {
+      const el = document.getElementById(menuId);
+      const wasOpen = el && !el.classList.contains('hidden');
+      closeAllRowMenus();
+      if (el && !wasOpen) {
+        el.classList.remove('hidden');
+      }
+    }
+
+    function closeAllRowMenus() {
+      document.querySelectorAll('.row-action-menu').forEach(m => m.classList.add('hidden'));
+    }
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('.row-action-menu') && !e.target.closest('button[title="عملیات"]')) {
+        closeAllRowMenus();
+      }
+    });
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHtml(str);
+    }
+
+    // Initial render
+    window.addEventListener('DOMContentLoaded', () => {
+      navigateTo('dashboard');
+    });
+  </script>
+
+  <!-- Firebase Modular v11 Integration Bridge (Real-time Firestore with Safe Local Fallback) -->
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    let activeUnsubscribe = null;
+    let isApplyingRemoteSnapshot = false;
+
+    function getAdminDocRef(db, appId, uid) {
+      const resolvedAppId = appId || (typeof __app_id !== 'undefined' ? __app_id : 'building-admin-panel');
+      return doc(db, 'artifacts', resolvedAppId, 'users', uid, 'adminState', 'current');
+    }
+
+    // Shared building-level document so a member app on GitHub can read live building data
+    function getSharedBuildingDocRef(db, appId, buildingId) {
+      const resolvedAppId = appId || (typeof __app_id !== 'undefined' ? __app_id : 'building-admin-panel');
+      const targetBuilding = buildingId || 'default-building';
+      return doc(db, 'artifacts', resolvedAppId, 'public', 'data', 'buildings', targetBuilding);
+    }
+
+    async function initFirebaseConnection(customCfg = null) {
+      const cfg = customCfg || loadSavedFirebaseConfig();
+      if (!cfg || !cfg.apiKey || !cfg.projectId) {
+        firebaseRuntime.connected = false;
+        updateFirebaseStatusUi();
+        return false;
+      }
+
+      try {
+        if (activeUnsubscribe) {
+          activeUnsubscribe();
+          activeUnsubscribe = null;
+        }
+
+        const existingApps = getApps();
+        for (const appInstance of existingApps) {
+          await deleteApp(appInstance);
+        }
+
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        const authToken = typeof __initial_auth_token !== 'undefined' && __initial_auth_token
+          ? __initial_auth_token
+          : null;
+
+        if (authToken) {
+          await signInWithCustomToken(auth, authToken);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        const uid = auth.currentUser?.uid || 'anonymous-admin';
+        const workspaceAppId = cfg.workspaceId || (typeof __app_id !== 'undefined' ? __app_id : 'building-admin-panel');
+
+        firebaseRuntime.userId = uid;
+        firebaseRuntime.appId = workspaceAppId;
+        firebaseRuntime.connected = true;
+        firebaseRuntime.error = null;
+        updateFirebaseStatusUi();
+
+        const docRef = getAdminDocRef(db, workspaceAppId, uid);
+
+        activeUnsubscribe = onSnapshot(
+          docRef,
+          (snap) => {
+            if (!snap.exists()) return;
+            const remoteData = snap.data();
+            if (!remoteData || !remoteData.payload) return;
+            isApplyingRemoteSnapshot = true;
+            try {
+              state = {
+                ...createCleanState(),
+                ...remoteData.payload,
+                bannerConfig: { ...createCleanState().bannerConfig, ...(remoteData.payload.bannerConfig || {}) },
+                finances: { ...createCleanState().finances, ...(remoteData.payload.finances || {}) },
+                profile: {
+                  ...createCleanState().profile,
+                  ...(remoteData.payload.profile || {}),
+                  preferences: {
+                    ...createCleanState().profile.preferences,
+                    ...((remoteData.payload.profile && remoteData.payload.profile.preferences) || {})
+                  }
+                }
+              };
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+              render();
+            } finally {
+              isApplyingRemoteSnapshot = false;
+            }
+          },
+          (err) => {
+            console.error('Firestore onSnapshot error:', err);
+            firebaseRuntime.error = err.message || 'خطای همگام‌سازی فایربیس';
+            if (err.code === 'permission-denied') {
+              firebaseRuntime.connected = false;
+              updateFirebaseStatusUi();
+              showToast('دسترسی Firestore رد شد؛ قوانین Firestore یا ورود ناشناس را بررسی کنید', 'error');
+            } else {
+              showToast('خطای دریافت زنده از فایربیس: ' + (err.code || err.message), 'error');
+            }
+          }
+        );
+
+        firebaseRuntime.syncStateToCloud = async (currentState) => {
+          if (!firebaseRuntime.connected || !auth.currentUser || isApplyingRemoteSnapshot) return false;
+          await setDoc(docRef, {
+            payload: currentState,
+            updatedAt: new Date().toISOString(),
+            ownerUid: uid
+          }, { merge: true });
+
+          const activeBId = currentState.activeBuildingId || 'default-building';
+          const sharedRef = getSharedBuildingDocRef(db, workspaceAppId, activeBId);
+          await setDoc(sharedRef, {
+            buildingId: activeBId,
+            building: (currentState.buildings || []).find(b => b.id === activeBId) || null,
+            bannerConfig: currentState.bannerConfig,
+            units: currentState.units,
+            payments: currentState.payments,
+            receipts: currentState.receipts,
+            reminders: currentState.reminders,
+            updatedAt: new Date().toISOString()
+          }, { merge: true });
+          return true;
+        };
+
+        firebaseRuntime.disconnect = async () => {
+          if (activeUnsubscribe) {
+            activeUnsubscribe();
+            activeUnsubscribe = null;
+          }
+          firebaseRuntime.connected = false;
+          firebaseRuntime.userId = null;
+          updateFirebaseStatusUi();
+        };
+
+        return true;
+      } catch (err) {
+        console.error('Firebase initialization failed:', err);
+        firebaseRuntime.connected = false;
+        firebaseRuntime.error = err.message || 'خطا در اتصال به فایربیس';
+        updateFirebaseStatusUi();
+        showToast('اتصال به فایربیس ناموفق بود؛ در حالت محلی ادامه می‌دهید', 'warning');
+        return false;
+      }
+    }
+
+    firebaseRuntime.reconnect = initFirebaseConnection;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (loadSavedFirebaseConfig()) {
+        initFirebaseConnection();
+      }
+    });
+  </script>
+</body>
+</html>
+```
