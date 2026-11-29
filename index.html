@@ -37,24 +37,22 @@
   <style>
     * { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; }
     body { background-color: #F8F9FA; color: #1F2937; overflow-x: hidden; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .rahavard-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
     .rahavard-cream-box { background: #FAF8F2; border: 1px solid #F3E8C8; border-radius: 1rem; }
   </style>
 </head>
-<body class="pb-24 lg:pb-10 min-h-screen flex flex-col">
+<body class="pb-16 min-h-screen flex flex-col">
 
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2 overflow-x-auto">
+      <div class="flex items-center gap-1.5 shrink-0">
         <button onclick="switchTab('dashboard')" type="button" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800">میزکار</button>
         <button onclick="switchTab('units')" type="button" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800">واحدها</button>
         <button onclick="switchTab('payments')" type="button" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800">پرداخت‌ها</button>
         <button onclick="switchTab('purchases')" type="button" class="px-3 py-1.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-xs font-bold text-gray-800">فاکتور خرید</button>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-2 shrink-0">
         <div id="fbStatusBadge" class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl">
           <span id="fbStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
           <span id="fbStatusText" class="text-[11px] font-bold text-amber-800 whitespace-nowrap">در حال اتصال...</span>
@@ -80,12 +78,11 @@
         </button>
       </div>
 
-      <!-- تابلو اعلانات مدیریت -->
       <div class="rahavard-cream-box p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-gray-900">تابلو اعلانات ساختمان</h2>
-            <p class="text-xs text-gray-600">هر پیام یا اطلاعیه‌ای اینجا ثبت کنید، بلافاصله در پنل اعضا نمایش داده می‌شود.</p>
+            <p class="text-xs text-gray-600">هر پیام یا اطلاعیه‌ای اینجا ثبت کنید، در پنل اعضا نمایش داده می‌شود.</p>
           </div>
           <span id="announcementsCountBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">۰</span>
         </div>
@@ -103,5 +100,532 @@
         <div id="announcementsListContainer" class="space-y-2"></div>
       </div>
 
-      <!-- خلاصه وضعیت -->
-      
+      <div id="summaryCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+
+      <div class="rahavard-cream-box p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-extrabold text-gray-900">یادآوری‌های ساختمان</h2>
+          <button onclick="openAddReminderModal()" type="button" class="px-3.5 py-2 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 text-xs font-extrabold">+ یادآوری جدید</button>
+        </div>
+        <div id="remindersListContainer" class="space-y-2"></div>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="rahavard-cream-box p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-gray-900">واحدهای بدهکار</h2>
+            <span id="debtorsBadgeCount" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">۰</span>
+          </div>
+          <div id="debtorsListContainer" class="space-y-2"></div>
+        </div>
+
+        <div class="rahavard-cream-box p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-gray-900">آخرین دریافتی‌ها</h2>
+            <button onclick="openReceiptModal()" type="button" class="px-3 py-1.5 rounded-xl bg-brand-dark text-white text-xs font-bold">+ ثبت دریافتی</button>
+          </div>
+          <div id="latestReceiptsContainer" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <div class="rahavard-card p-4 sm:p-5 space-y-3">
+        <h2 class="text-base font-extrabold text-gray-900">تحلیل جریان مالی</h2>
+        <div class="relative w-full h-64">
+          <canvas id="cashflowChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section id="view-units" class="tab-view hidden space-y-4">
+      <div class="rahavard-cream-box p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 class="text-xl font-extrabold text-gray-900">مدیریت واحدهای ساختمان</h1>
+          <p class="text-xs text-gray-600">تعداد کل: <span id="unitsStatTotal">۰</span></p>
+        </div>
+        <div class="flex gap-2">
+          <button onclick="openAddUnitModal()" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 text-xs font-extrabold">+ افزودن واحد</button>
+          <button onclick="openTashimModal()" type="button" class="px-4 py-2.5 rounded-xl bg-white border border-gray-300 text-xs font-bold">صدور تسهیم</button>
+        </div>
+      </div>
+      <div id="unitsListContainer" class="space-y-2.5"></div>
+    </section>
+
+    <section id="view-payments" class="tab-view hidden space-y-4">
+      <div class="rahavard-cream-box p-4 sm:p-5 flex items-center justify-between">
+        <h1 class="text-xl font-extrabold text-gray-900">پرداخت‌های ساختمان</h1>
+        <button onclick="openAddPaymentModal()" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 text-gray-900 text-xs font-extrabold">+ افزودن پرداختی</button>
+      </div>
+      <div id="paymentsListContainer" class="space-y-2.5"></div>
+    </section>
+
+    <section id="view-purchases" class="tab-view hidden space-y-4">
+      <div class="rahavard-cream-box p-4 sm:p-5 flex items-center justify-between">
+        <h1 class="text-xl font-extrabold text-gray-900">فاکتورهای خرید</h1>
+        <button onclick="openAddPurchaseModal()" type="button" class="px-4 py-2.5 rounded-xl bg-amber-400 text-gray-900 text-xs font-extrabold">+ افزودن فاکتور</button>
+      </div>
+      <div id="purchasesListContainer" class="space-y-2.5"></div>
+    </section>
+
+  </main>
+
+  <div id="genericActionModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-lg bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden">
+      <div class="px-4 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
+        <h3 id="genericModalTitle" class="text-base font-extrabold text-gray-900">ثبت اطلاعات</h3>
+        <button onclick="closeGenericModal()" type="button" class="w-8 h-8 rounded-full hover:bg-gray-200 font-bold">✕</button>
+      </div>
+      <form id="genericModalForm" onsubmit="handleGenericModalSubmit(event)" class="p-4 space-y-3">
+        <div id="genericModalFields" class="space-y-3"></div>
+        <div class="pt-2 flex gap-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-brand-dark text-white text-sm font-extrabold">ذخیره</button>
+          <button onclick="closeGenericModal()" type="button" class="px-4 py-2.5 rounded-xl border border-gray-300 text-sm font-bold">انصراف</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden">
+      <div class="px-4 py-3.5 bg-gray-50 border-b flex items-center justify-between">
+        <h3 class="text-base font-extrabold">ثبت دریافتی جدید</h3>
+        <button onclick="closeReceiptModal()" type="button" class="w-8 h-8 rounded-full hover:bg-gray-200 font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="receiptTitle" type="text" placeholder="عنوان دریافتی" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+        <input id="receiptPayer" type="text" placeholder="نام واحد یا پرداخت‌کننده" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+        <select id="receiptMethod" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm">
+          <option value="کارت به کارت">کارت به کارت</option>
+          <option value="پرداخت نقدی">پرداخت نقدی</option>
+          <option value="واریز به حساب">واریز به حساب</option>
+        </select>
+        <input id="receiptAmount" type="number" min="1" placeholder="مبلغ (ریال)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+        <button onclick="submitReceiptForm()" type="button" class="w-full py-2.5 rounded-xl bg-brand-dark text-white text-sm font-extrabold">ذخیره دریافتی</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tashimModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden">
+      <div class="px-4 py-3.5 bg-gray-50 border-b flex items-center justify-between">
+        <h3 class="text-base font-extrabold">صدور فاکتور تسهیمی</h3>
+        <button onclick="closeTashimModal()" type="button" class="w-8 h-8 rounded-full hover:bg-gray-200 font-bold">✕</button>
+      </div>
+      <div class="p-4 space-y-3">
+        <input id="tashimTitle" type="text" placeholder="عنوان فاکتور تسهیمی" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+        <select id="tashimFormula" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm">
+          <option value="equal">تسهیم مساوی بین واحدها</option>
+          <option value="area">تسهیم بر اساس متراژ</option>
+          <option value="residents">تسهیم بر اساس نفرات</option>
+        </select>
+        <input id="tashimAmount" type="number" min="1" placeholder="مبلغ کل (ریال)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
+        <button onclick="submitTashimInvoice()" type="button" class="w-full py-2.5 rounded-xl bg-brand-dark text-white text-sm font-extrabold">ثبت و اعمال بدهی</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 space-y-2 w-[92%] max-w-md pointer-events-none"></div>
+
+  <script>
+    const STORAGE_KEY = 'rahavard_panel_shared_v2';
+    const FB_DB_URL = 'https://rahavard-members-new-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const FB_PATH = 'buildings/main_building';
+
+    const DEFAULT_STATE = {
+      buildingName: 'ساختمان جدید',
+      cashboxesTotal: 0,
+      banksTotal: 0,
+      announcements: [],
+      reminders: [],
+      latestReceipts: [],
+      payments: [],
+      purchases: [],
+      units: [],
+      invoices: [],
+      cashflow: {
+        labels: ['مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند', 'فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور'],
+        expense: [0,0,0,0,0,0,0,0,0,0,0,0],
+        receipt: [0,0,0,0,0,0,0,0,0,0,0,0],
+        income:  [0,0,0,0,0,0,0,0,0,0,0,0]
+      }
+    };
+
+    let state = {
+      ...DEFAULT_STATE,
+      cashflow: {
+        labels: [...DEFAULT_STATE.cashflow.labels],
+        expense: [...DEFAULT_STATE.cashflow.expense],
+        receipt: [...DEFAULT_STATE.cashflow.receipt],
+        income: [...DEFAULT_STATE.cashflow.income]
+      }
+    };
+
+    let activeTab = 'dashboard';
+    let modalMode = null;
+    let chartInstance = null;
+    let isRemoteUpdate = false;
+    let db = null;
+
+    function toFa(val) {
+      const d = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+      return String(val || '').replace(/\d/g, x => d[Number(x)]);
+    }
+
+    function formatRial(n) {
+      return `${toFa((Number(n) || 0).toLocaleString('en-US'))} ریال`;
+    }
+
+    function showToast(msg, type = 'success') {
+      const box = document.getElementById('toastContainer');
+      const cls = type === 'error' ? 'bg-red-600 text-white' : 'bg-brand-dark text-white';
+      const el = document.createElement('div');
+      el.className = `px-4 py-3 rounded-2xl shadow-xl text-xs sm:text-sm font-bold ${cls}`;
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { if (el.parentElement) el.remove(); }, 2800);
+    }
+
+    function setFbBadge(status) {
+      const badge = document.getElementById('fbStatusBadge');
+      const dot = document.getElementById('fbStatusDot');
+      const text = document.getElementById('fbStatusText');
+      if (!badge || !dot || !text) return;
+      if (status === 'ok') {
+        badge.className = 'flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+        text.className = 'text-[11px] font-bold text-emerald-800 whitespace-nowrap';
+        text.textContent = 'متصل به Firebase';
+      } else {
+        badge.className = 'flex items-center gap-1.5 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-xl';
+        dot.className = 'w-2 h-2 rounded-full bg-red-600';
+        text.className = 'text-[11px] font-bold text-red-700 whitespace-nowrap';
+        text.textContent = 'خطا در اتصال';
+      }
+    }
+
+    function arrOf(v) {
+      if (Array.isArray(v)) return v.filter(Boolean);
+      if (v && typeof v === 'object') return Object.values(v).filter(Boolean);
+      return [];
+    }
+
+    function normalizeData(raw) {
+      const s = raw && typeof raw === 'object' ? raw : {};
+      const exp = arrOf(s.cashflow?.expense);
+      const rec = arrOf(s.cashflow?.receipt);
+      const inc = arrOf(s.cashflow?.income);
+      return {
+        buildingName: s.buildingName || 'ساختمان جدید',
+        cashboxesTotal: Number(s.cashboxesTotal) || 0,
+        banksTotal: Number(s.banksTotal) || 0,
+        announcements: arrOf(s.announcements),
+        reminders: arrOf(s.reminders),
+        latestReceipts: arrOf(s.latestReceipts),
+        payments: arrOf(s.payments),
+        purchases: arrOf(s.purchases),
+        units: arrOf(s.units).map((u, idx) => ({
+          id: u.id || `u_${idx}`,
+          name: u.name || u.title || `واحد ${idx + 1}`,
+          title: u.title || u.name || `واحد ${idx + 1}`,
+          area: Number(u.area) || 1,
+          residents: Number(u.residents) || 0,
+          debt: Number(u.debt ?? u.balance) || 0
+        })),
+        invoices: arrOf(s.invoices),
+        cashflow: {
+          labels: [...DEFAULT_STATE.cashflow.labels],
+          expense: exp.length === 12 ? exp.map(Number) : [...DEFAULT_STATE.cashflow.expense],
+          receipt: rec.length === 12 ? rec.map(Number) : [...DEFAULT_STATE.cashflow.receipt],
+          income:  inc.length === 12 ? inc.map(Number) : [...DEFAULT_STATE.cashflow.income]
+        }
+      };
+    }
+
+    function renderChart() {
+      const canvas = document.getElementById('cashflowChart');
+      if (!canvas || typeof Chart === 'undefined') return;
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(canvas.getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: state.cashflow.labels,
+          datasets: [
+            { label: 'هزینه', data: state.cashflow.expense, borderColor: '#F59E0B', tension: 0.25 },
+            { label: 'دریافتی', data: state.cashflow.receipt, borderColor: '#16A34A', tension: 0.25 },
+            { label: 'درآمد', data: state.cashflow.income, borderColor: '#1E3A8A', tension: 0.25 }
+          ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: true } } }
+      });
+    }
+
+    function renderAnnouncements() {
+      document.getElementById('announcementsCountBadge').textContent = toFa(state.announcements.length);
+      const box = document.getElementById('announcementsListContainer');
+      if (!state.announcements.length) {
+        box.innerHTML = `<div class="bg-white rounded-2xl border border-dashed border-gray-300 p-4 text-center text-xs text-gray-500">هیچ اطلاعیه‌ای روی تابلو اعلانات ثبت نشده است.</div>`;
+        return;
+      }
+      box.innerHTML = state.announcements.map(a => `
+        <div class="bg-white rounded-2xl border border-gray-200 p-3.5 flex items-start justify-between gap-3">
+          <div>
+            <div class="text-sm font-extrabold text-gray-900">${a.title || ''}</div>
+            <p class="text-xs text-gray-600 mt-1">${a.body || ''}</p>
+            <div class="text-[11px] text-gray-400 mt-1">${toFa(a.date || '')}</div>
+          </div>
+          <button onclick="deleteAnnouncement('${a.id}')" type="button" class="px-2.5 py-1 rounded-lg bg-red-50 text-red-600 text-xs font-bold hover:bg-red-100">حذف</button>
+        </div>
+      `).join('');
+    }
+
+    function renderAll() {
+      document.getElementById('buildingNameHeading').textContent = state.buildingName;
+      renderAnnouncements();
+
+      const totalDebt = state.units.reduce((s, u) => s + (Number(u.debt) || 0), 0);
+      const summary = [
+        { label: 'بدهی کل واحدها', val: formatRial(totalDebt) },
+        { label: 'موجودی صندوق‌ها', val: formatRial(state.cashboxesTotal) },
+        { label: 'موجودی بانک‌ها', val: formatRial(state.banksTotal) },
+        { label: 'تعداد واحدها', val: `${toFa(state.units.length)} واحد` },
+        { label: 'تعداد پرداخت‌ها', val: `${toFa(state.payments.length)} مورد` },
+        { label: 'تعداد فاکتور خرید', val: `${toFa(state.purchases.length)} مورد` }
+      ];
+      document.getElementById('summaryCardsGrid').innerHTML = summary.map(item => `
+        <div class="bg-white rounded-2xl border border-gray-200 p-4">
+          <div class="text-xs text-gray-500">${item.label}</div>
+          <div class="text-base font-extrabold text-gray-900 mt-1">${item.val}</div>
+        </div>
+      `).join('');
+
+      document.getElementById('remindersListContainer').innerHTML = state.reminders.length
+        ? state.reminders.map(r => `<div class="bg-white rounded-2xl border p-3 flex justify-between text-xs"><span class="font-bold">${r.title}</span><span class="text-gray-500">${toFa(r.date || '')}</span></div>`).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-3 text-center text-xs text-gray-500">یادآوری ثبت نشده است.</div>`;
+
+      const debtors = state.units.filter(u => (Number(u.debt) || 0) > 0);
+      document.getElementById('debtorsBadgeCount').textContent = toFa(debtors.length);
+      document.getElementById('debtorsListContainer').innerHTML = debtors.length
+        ? debtors.map(u => `<div class="bg-white rounded-2xl border p-3 flex justify-between text-xs"><span class="font-extrabold">${u.name}</span><span class="font-extrabold text-amber-700">${formatRial(u.debt)}</span></div>`).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-3 text-center text-xs text-gray-500">واحد بدهکاری وجود ندارد.</div>`;
+
+      document.getElementById('latestReceiptsContainer').innerHTML = state.latestReceipts.length
+        ? state.latestReceipts.map(r => `<div class="bg-white rounded-2xl border p-3 flex justify-between text-xs"><div><div class="font-extrabold">${r.unit}</div><div class="text-gray-500">${r.title}</div></div><span class="font-extrabold text-emerald-700">${formatRial(r.amount)}</span></div>`).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-3 text-center text-xs text-gray-500">دریافتی ثبت نشده است.</div>`;
+
+      document.getElementById('unitsStatTotal').textContent = toFa(state.units.length);
+      document.getElementById('unitsListContainer').innerHTML = state.units.length
+        ? state.units.map(u => `<div class="bg-white rounded-2xl border p-4 flex justify-between items-center text-xs"><div><div class="font-extrabold text-sm">${u.name}</div><div class="text-gray-500">${toFa(u.area)} متر · ${toFa(u.residents)} نفر</div></div><div class="font-extrabold text-red-600">بدهی: ${formatRial(u.debt)}</div></div>`).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-4 text-center text-xs text-gray-500">واحدی ثبت نشده است.</div>`;
+
+      document.getElementById('paymentsListContainer').innerHTML = state.payments.length
+        ? state.payments.map(p => `<div class="bg-white rounded-2xl border p-4 flex justify-between text-xs"><span class="font-extrabold">${p.title}</span><span class="font-extrabold">${formatRial(p.amount)}</span></div>`).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-4 text-center text-xs text-gray-500">پرداختی ثبت نشده است.</div>`;
+
+      document.getElementById('purchasesListContainer').innerHTML = state.purchases.length
+        ? state.purchases.map(p => `<div class="bg-white rounded-2xl border p-4 flex justify-between text-xs"><span class="font-extrabold">${p.title} (${p.seller})</span><span class="font-extrabold">${formatRial(p.amount)}</span></div>`).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-4 text-center text-xs text-gray-500">فاکتور خریدی ثبت نشده است.</div>`;
+
+      renderChart();
+    }
+
+    function saveAndSync() {
+      state = normalizeData(state);
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch(e) {}
+      renderAll();
+      if (!isRemoteUpdate && db) {
+        db.ref(FB_PATH).set(state).catch(() => setFbBadge('err'));
+      }
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      document.querySelectorAll('.tab-view').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`view-${tab}`)?.classList.remove('hidden');
+      renderAll();
+    }
+
+    function addAnnouncement(e) {
+      e.preventDefault();
+      const title = document.getElementById('annTitleInput').value.trim();
+      const body = document.getElementById('annBodyInput').value.trim();
+      if (!title || !body) return;
+      state.announcements.unshift({
+        id: `ann_${Date.now()}`,
+        title,
+        body,
+        date: new Date().toLocaleDateString('fa-IR')
+      });
+      document.getElementById('annTitleInput').value = '';
+      document.getElementById('annBodyInput').value = '';
+      saveAndSync();
+      showToast('اعلان در تابلو اعلانات منتشر شد.');
+    }
+
+    function deleteAnnouncement(id) {
+      state.announcements = state.announcements.filter(a => a.id !== id);
+      saveAndSync();
+      showToast('اعلان حذف شد.');
+    }
+
+    function openBuildingSettingsModal() {
+      modalMode = 'building';
+      document.getElementById('genericModalTitle').textContent = 'تنظیمات ساختمان';
+      document.getElementById('genericModalFields').innerHTML = `
+        <input id="fName" required type="text" value="${state.buildingName}" placeholder="نام ساختمان" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fCash" type="number" value="${state.cashboxesTotal}" placeholder="موجودی صندوق" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fBank" type="number" value="${state.banksTotal}" placeholder="موجودی بانک" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      `;
+      document.getElementById('genericActionModal').classList.remove('hidden');
+    }
+
+    function openAddReminderModal() {
+      modalMode = 'reminder';
+      document.getElementById('genericModalTitle').textContent = 'یادآوری جدید';
+      document.getElementById('genericModalFields').innerHTML = `
+        <input id="fRemTitle" required type="text" placeholder="عنوان یادآوری" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fRemDate" type="text" placeholder="تاریخ" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      `;
+      document.getElementById('genericActionModal').classList.remove('hidden');
+    }
+
+    function openAddUnitModal() {
+      modalMode = 'unit';
+      document.getElementById('genericModalTitle').textContent = 'افزودن واحد';
+      document.getElementById('genericModalFields').innerHTML = `
+        <input id="fUnitName" required type="text" placeholder="نام یا شماره واحد" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fUnitArea" required type="number" min="1" value="60" placeholder="متراژ" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fUnitRes" required type="number" min="0" value="2" placeholder="تعداد نفرات" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fUnitDebt" type="number" min="0" value="0" placeholder="بدهی اولیه (ریال)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      `;
+      document.getElementById('genericActionModal').classList.remove('hidden');
+    }
+
+    function openAddPaymentModal() {
+      modalMode = 'payment';
+      document.getElementById('genericModalTitle').textContent = 'افزودن پرداختی';
+      document.getElementById('genericModalFields').innerHTML = `
+        <input id="fPayTitle" required type="text" placeholder="عنوان پرداختی" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fPayAmt" required type="number" min="1" placeholder="مبلغ (ریال)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      `;
+      document.getElementById('genericActionModal').classList.remove('hidden');
+    }
+
+    function openAddPurchaseModal() {
+      modalMode = 'purchase';
+      document.getElementById('genericModalTitle').textContent = 'افزودن فاکتور خرید';
+      document.getElementById('genericModalFields').innerHTML = `
+        <input id="fPurTitle" required type="text" placeholder="عنوان فاکتور" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fPurSeller" required type="text" placeholder="فروشنده" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+        <input id="fPurAmt" required type="number" min="1" placeholder="مبلغ (ریال)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      `;
+      document.getElementById('genericActionModal').classList.remove('hidden');
+    }
+
+    function closeGenericModal() {
+      document.getElementById('genericActionModal').classList.add('hidden');
+      modalMode = null;
+    }
+
+    function handleGenericModalSubmit(e) {
+      e.preventDefault();
+      if (modalMode === 'building') {
+        state.buildingName = document.getElementById('fName').value.trim() || 'ساختمان جدید';
+        state.cashboxesTotal = Number(document.getElementById('fCash').value) || 0;
+        state.banksTotal = Number(document.getElementById('fBank').value) || 0;
+      } else if (modalMode === 'reminder') {
+        state.reminders.unshift({ id: Date.now(), title: document.getElementById('fRemTitle').value.trim(), date: document.getElementById('fRemDate').value.trim() });
+      } else if (modalMode === 'unit') {
+        const name = document.getElementById('fUnitName').value.trim();
+        state.units.unshift({
+          id: `u_${Date.now()}`,
+          name,
+          title: name,
+          area: Number(document.getElementById('fUnitArea').value) || 1,
+          residents: Number(document.getElementById('fUnitRes').value) || 0,
+          debt: Number(document.getElementById('fUnitDebt').value) || 0
+        });
+      } else if (modalMode === 'payment') {
+        const amt = Number(document.getElementById('fPayAmt').value) || 0;
+        state.payments.unshift({ id: Date.now(), title: document.getElementById('fPayTitle').value.trim(), amount: amt });
+        state.cashflow.expense[0] += amt;
+      } else if (modalMode === 'purchase') {
+        const amt = Number(document.getElementById('fPurAmt').value) || 0;
+        state.purchases.unshift({ id: Date.now(), title: document.getElementById('fPurTitle').value.trim(), seller: document.getElementById('fPurSeller').value.trim(), amount: amt });
+        state.cashflow.expense[0] += amt;
+      }
+      closeGenericModal();
+      saveAndSync();
+      showToast('ذخیره و همگام‌سازی شد.');
+    }
+
+    function openReceiptModal() { document.getElementById('receiptModal').classList.remove('hidden'); }
+    function closeReceiptModal() { document.getElementById('receiptModal').classList.add('hidden'); }
+
+    function submitReceiptForm() {
+      const amt = Number(document.getElementById('receiptAmount').value) || 0;
+      if (!amt) return showToast('مبلغ را وارد کنید.', 'error');
+      state.latestReceipts.unshift({
+        id: `r_${Date.now()}`,
+        unit: document.getElementById('receiptPayer').value.trim() || 'واحد',
+        title: document.getElementById('receiptTitle').value.trim() || 'دریافتی',
+        method: document.getElementById('receiptMethod').value,
+        amount: amt
+      });
+      state.banksTotal += amt;
+      state.cashflow.receipt[0] += amt;
+      document.getElementById('receiptTitle').value = '';
+      document.getElementById('receiptPayer').value = '';
+      document.getElementById('receiptAmount').value = '';
+      closeReceiptModal();
+      saveAndSync();
+      showToast('دریافتی ثبت شد.');
+    }
+
+    function openTashimModal() { document.getElementById('tashimModal').classList.remove('hidden'); }
+    function closeTashimModal() { document.getElementById('tashimModal').classList.add('hidden'); }
+
+    function submitTashimInvoice() {
+      const total = Number(document.getElementById('tashimAmount').value) || 0;
+      const formula = document.getElementById('tashimFormula').value;
+      if (!state.units.length || total <= 0) return showToast('ابتدا واحد ثبت کنید و مبلغ را وارد نمایید.', 'error');
+      const weights = state.units.map(u => formula === 'area' ? Math.max(1, u.area) : formula === 'residents' ? Math.max(1, u.residents) : 1);
+      const sumW = weights.reduce((a, b) => a + b, 0) || 1;
+      state.units.forEach((u, i) => {
+        u.debt = (Number(u.debt) || 0) + Math.round((total * weights[i]) / sumW);
+      });
+      state.invoices.unshift({ id: `inv_${Date.now()}`, title: document.getElementById('tashimTitle').value.trim() || 'فاکتور تسهیمی', amount: total });
+      document.getElementById('tashimTitle').value = '';
+      document.getElementById('tashimAmount').value = '';
+      closeTashimModal();
+      saveAndSync();
+      showToast('فاکتور تسهیمی ثبت شد.');
+    }
+
+    function initRealtime() {
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp({ databaseURL: FB_DB_URL });
+        }
+        db = firebase.database();
+        db.ref(FB_PATH).on('value', (snap) => {
+          setFbBadge('ok');
+          isRemoteUpdate = true;
+          if (snap.exists() && snap.val() && typeof snap.val() === 'object') {
+            state = normalizeData(snap.val());
+          } else {
+            db.ref(FB_PATH).set(normalizeData(state)).catch(() => setFbBadge('err'));
+          }
+          renderAll();
+          isRemoteUpdate = false;
+        }, () => setFbBadge('err'));
+      } catch (e) {
+        setFbBadge('err');
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+      initRealtime();
+    });
+  </script>
+</body>
+</html>
