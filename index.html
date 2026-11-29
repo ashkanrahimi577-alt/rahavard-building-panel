@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>پنل مدیریت ساختمان رهاورد | نسخه خام</title>
+  <title>پنل مدیریت ساختمان رهاورد | متصل به فایربیس</title>
 
   <!-- فونت فارسی Vazirmatn -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -15,6 +15,10 @@
 
   <!-- Chart.js برای تحلیل جریان مالی -->
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Firebase Compat SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
   <script>
     tailwind.config = {
@@ -143,6 +147,13 @@
           class="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-400 text-gray-900 text-xs font-bold hover:bg-amber-500 transition">
           <span>فاکتور تسهیمی</span>
         </button>
+
+        <!-- وضعیت اتصال به Firebase -->
+        <div id="fbStatusBadge" class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl">
+          <span id="fbStatusDot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+          <span id="fbStatusText" class="text-[11px] font-bold text-amber-800 whitespace-nowrap">در حال اتصال...</span>
+        </div>
+
         <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200/80 px-3 py-1.5 rounded-xl">
           <span class="w-2.5 h-2.5 rounded-full bg-brand-dark"></span>
           <span class="text-xs sm:text-sm font-extrabold text-brand-dark tracking-tight">رهاورد</span>
@@ -193,7 +204,7 @@
           <span class="text-xs font-medium text-gray-500">میزکار مدیریت ساختمان</span>
           <h1 id="buildingNameHeading" class="text-lg sm:text-2xl font-extrabold text-gray-900">ساختمان جدید (ثبت نشده)</h1>
           <p class="text-xs sm:text-sm text-gray-600 leading-relaxed">
-            نسخه خام — واحدها، دریافتی‌ها، پرداخت‌ها و فاکتورها را از صفر وارد کنید.
+            همگام‌سازی زنده با فایربیس — تغییرات شما در پنل اعضا نیز نمایش داده می‌شود.
           </p>
         </div>
         <div class="flex items-center gap-2 shrink-0">
@@ -703,10 +714,18 @@
 
   <script>
     const STORAGE_KEY = 'rahavard_panel_zero_v1';
+    const FB_DB_URL = 'https://rahavard-members-new-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const FB_BUILDING_PATH = 'buildings/main_building';
 
-    /**
-     * وضعیت کاملاً خام و صفر بدون داده آزمایشی پیش‌فرض
-     */
+    const firebaseConfig = {
+      databaseURL: FB_DB_URL
+    };
+
+    if (!firebase.apps.length) {
+      firebase.initializeApp(firebaseConfig);
+    }
+    const db = firebase.database();
+
     const ZERO_STATE = {
       buildingName: 'ساختمان جدید (ثبت نشده)',
       smsCredit: 0,
@@ -724,27 +743,157 @@
       latestReceipts: [],
       payments: [],
       purchases: [],
-      units: []
+      units: [],
+      invoices: []
     };
 
     let state = loadState();
     let cashflowChartInstance = null;
     let genericModalMode = null;
+    let isApplyingRemoteState = false;
+
+    function setFbStatus(status) {
+      const badge = document.getElementById('fbStatusBadge');
+      const dot = document.getElementById('fbStatusDot');
+      const text = document.getElementById('fbStatusText');
+      if (!badge || !dot || !text) return;
+
+      if (status === 'connected') {
+        badge.className = 'flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-600';
+        text.className = 'text-[11px] font-bold text-emerald-800 whitespace-nowrap';
+        text.textContent = 'متصل به Firebase';
+      } else if (status === 'error') {
+        badge.className = 'flex items-center gap-1.5 bg-red-50 border border-red-200 px-2.5 py-1.5 rounded-xl';
+        dot.className = 'w-2 h-2 rounded-full bg-red-600';
+        text.className = 'text-[11px] font-bold text-red-700 whitespace-nowrap';
+        text.textContent = 'خطا در اتصال';
+      } else {
+        badge.className = 'flex items-center gap-1.5 bg-amber-50 border border-amber-200 px-2.5 py-1.5 rounded-xl';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        text.className = 'text-[11px] font-bold text-amber-800 whitespace-nowrap';
+        text.textContent = 'در حال اتصال...';
+      }
+    }
+
+    function normalizeArray(val) {
+      if (Array.isArray(val)) return val.filter(Boolean);
+      if (val && typeof val === 'object') return Object.values(val).filter(Boolean);
+      return [];
+    }
+
+    function normalizeState(rawObj) {
+      const base = structuredClone(ZERO_STATE);
+      const src = rawObj && typeof rawObj === 'object' ? rawObj : {};
+
+      const mergedCashflow = {
+        labels: Array.isArray(src.cashflow?.labels) && src.cashflow.labels.length === 12 ? src.cashflow.labels : base.cashflow.labels,
+        expense: Array.isArray(src.cashflow?.expense) && src.cashflow.expense.length === 12 ? src.cashflow.expense.map(n => Number(n) || 0) : base.cashflow.expense,
+        receipt: Array.isArray(src.cashflow?.receipt) && src.cashflow.receipt.length === 12 ? src.cashflow.receipt.map(n => Number(n) || 0) : base.cashflow.receipt,
+        income:  Array.isArray(src.cashflow?.income) && src.cashflow.income.length === 12 ? src.cashflow.income.map(n => Number(n) || 0) : base.cashflow.income
+      };
+
+      const normalizedUnits = normalizeArray(src.units).map((u, i) => {
+        const label = u.name || u.title || u.unitNumber || `واحد ${i + 1}`;
+        const debtVal = Number(u.debt ?? u.balance ?? 0) || 0;
+        return {
+          ...u,
+          id: u.id || `u_${i}_${Date.now()}`,
+          name: label,
+          title: u.title || label,
+          unitNumber: u.unitNumber || label,
+          area: Number(u.area) || 1,
+          residents: Number(u.residents) || 0,
+          debt: debtVal,
+          balance: debtVal,
+          hasTenant: Boolean(u.hasTenant),
+          isVacant: Boolean(u.isVacant)
+        };
+      });
+
+      const normalizedReceipts = normalizeArray(src.latestReceipts).map((r, i) => ({
+        ...r,
+        id: r.id || `r_${i}`,
+        unit: r.unit || r.payer || 'واحد',
+        title: r.title || 'دریافتی',
+        method: r.method || 'کارت به کارت',
+        amount: Number(r.amount) || 0
+      }));
+
+      return {
+        ...base,
+        ...src,
+        buildingName: src.buildingName || base.buildingName,
+        smsCredit: Number(src.smsCredit) || 0,
+        cashboxesTotal: Number(src.cashboxesTotal) || 0,
+        banksTotal: Number(src.banksTotal) || 0,
+        activeTab: ['dashboard', 'payments', 'purchases', 'units'].includes(src.activeTab) ? src.activeTab : 'dashboard',
+        unitFilter: ['all', 'tenant', 'vacant'].includes(src.unitFilter) ? src.unitFilter : 'all',
+        cashflow: mergedCashflow,
+        reminders: normalizeArray(src.reminders),
+        latestReceipts: normalizedReceipts,
+        payments: normalizeArray(src.payments),
+        purchases: normalizeArray(src.purchases),
+        units: normalizedUnits,
+        invoices: normalizeArray(src.invoices)
+      };
+    }
 
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return structuredClone(ZERO_STATE);
-        return { ...structuredClone(ZERO_STATE), ...JSON.parse(raw) };
+        return normalizeState(JSON.parse(raw));
       } catch (err) {
         return structuredClone(ZERO_STATE);
       }
     }
 
-    function saveState() {
+    function saveState(pushToFirebase = true) {
+      state = normalizeState(state);
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (err) {}
+
+      if (pushToFirebase && !isApplyingRemoteState) {
+        db.ref(FB_BUILDING_PATH).set(state).catch(() => {
+          setFbStatus('error');
+        });
+      }
+    }
+
+    function initFirebaseSync() {
+      setFbStatus('connecting');
+      const ref = db.ref(FB_BUILDING_PATH);
+
+      ref.on('value', (snapshot) => {
+        setFbStatus('connected');
+        const val = snapshot.val();
+        if (val && typeof val === 'object') {
+          isApplyingRemoteState = true;
+          const keepTab = state.activeTab;
+          state = normalizeState(val);
+          state.activeTab = keepTab;
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch (err) {}
+          renderAllViews();
+          isApplyingRemoteState = false;
+        } else {
+          // اگر نود در فایربیس خالی بود، وضعیت فعلی را منتشر کن
+          ref.set(normalizeState(state)).catch(() => setFbStatus('error'));
+        }
+      }, () => {
+        setFbStatus('error');
+      });
+    }
+
+    function renderAllViews() {
+      renderDashboard();
+      renderPaymentsList();
+      renderPurchasesList();
+      renderUnitsList();
+      switchTab(state.activeTab || 'dashboard', false);
     }
 
     function toPersianDigits(val) {
@@ -776,9 +925,9 @@
       if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
 
-    function switchTab(tabName) {
+    function switchTab(tabName, shouldSave = true) {
       state.activeTab = tabName;
-      saveState();
+      if (shouldSave) saveState(true);
 
       document.querySelectorAll('.tab-view').forEach((sec) => sec.classList.add('hidden'));
       const targetView = document.getElementById(`view-${tabName}`);
@@ -1012,7 +1161,7 @@
 
     function filterUnitsBy(filterType) {
       state.unitFilter = filterType;
-      saveState();
+      saveState(true);
       ['all', 'tenant', 'vacant'].forEach((key) => {
         const btn = document.getElementById(`unitFilter-${key}`);
         if (!btn) return;
@@ -1089,16 +1238,23 @@
         return;
       }
 
-      state.latestReceipts.unshift({ id: `r_${Date.now()}`, unit: payer, title, method, amount });
+      state.latestReceipts.unshift({
+        id: `r_${Date.now()}`,
+        unit: payer,
+        payer,
+        title,
+        method,
+        amount
+      });
       state.banksTotal += amount;
       state.cashflow.receipt[0] += amount;
-      saveState();
+      saveState(true);
 
       document.getElementById('receiptTitle').value = '';
       document.getElementById('receiptPayer').value = '';
       document.getElementById('receiptAmount').value = '';
       closeReceiptModal();
-      openToast('دریافتی ثبت شد.', 'success');
+      openToast('دریافتی ثبت و همگام‌سازی شد.', 'success');
       if (state.activeTab === 'dashboard') renderDashboard();
     }
 
@@ -1142,6 +1298,7 @@
     }
 
     function submitTashimInvoice() {
+      const title = document.getElementById('tashimTitle').value.trim() || 'فاکتور تسهیمی';
       const shares = computeTashimShares();
       const totalAmount = Number(document.getElementById('tashimAmount').value) || 0;
       if (!shares.length) {
@@ -1150,11 +1307,23 @@
       }
       shares.forEach(({ unit, share }) => {
         const found = state.units.find((x) => x.id === unit.id);
-        if (found) found.debt = (Number(found.debt) || 0) + share;
+        if (found) {
+          const nextDebt = (Number(found.debt) || 0) + share;
+          found.debt = nextDebt;
+          found.balance = nextDebt;
+        }
       });
-      saveState();
+      state.invoices.unshift({
+        id: `inv_${Date.now()}`,
+        title,
+        amount: totalAmount,
+        status: 'صادر شده'
+      });
+      saveState(true);
+      document.getElementById('tashimTitle').value = '';
+      document.getElementById('tashimAmount').value = '';
       closeTashimModal();
-      openToast(`فاکتور تسهیمی به مبلغ ${formatRial(totalAmount)} ثبت شد.`, 'success');
+      openToast(`فاکتور تسهیمی به مبلغ ${formatRial(totalAmount)} ثبت و همگام‌سازی شد.`, 'success');
       if (state.activeTab === 'units') renderUnitsList();
       if (state.activeTab === 'dashboard') renderDashboard();
     }
@@ -1250,20 +1419,20 @@
         state.buildingName = document.getElementById('gmBuildingName').value.trim() || 'ساختمان جدید';
         state.cashboxesTotal = Number(document.getElementById('gmCashbox').value) || 0;
         state.banksTotal = Number(document.getElementById('gmBank').value) || 0;
-        saveState();
+        saveState(true);
         closeGenericModal();
         renderDashboard();
-        openToast('تنظیمات ذخیره شد.', 'success');
+        openToast('تنظیمات ذخیره و همگام‌سازی شد.', 'success');
       } else if (genericModalMode === 'reminder') {
         state.reminders.unshift({
           id: Date.now(),
           title: document.getElementById('gmRemTitle').value.trim(),
           date: document.getElementById('gmRemDate').value.trim()
         });
-        saveState();
+        saveState(true);
         closeGenericModal();
         renderReminders();
-        openToast('یادآوری ثبت شد.', 'success');
+        openToast('یادآوری ثبت و همگام‌سازی شد.', 'success');
       } else if (genericModalMode === 'payment') {
         const amount = Number(document.getElementById('gmAmount').value) || 0;
         state.payments.unshift({
@@ -1273,10 +1442,10 @@
           amount
         });
         state.cashflow.expense[0] += amount;
-        saveState();
+        saveState(true);
         closeGenericModal();
         renderPaymentsList();
-        openToast('پرداختی ثبت شد.', 'success');
+        openToast('پرداختی ثبت و همگام‌سازی شد.', 'success');
       } else if (genericModalMode === 'purchase') {
         const amount = Number(document.getElementById('gmAmount').value) || 0;
         state.purchases.unshift({
@@ -1286,30 +1455,35 @@
           amount
         });
         state.cashflow.expense[0] += amount;
-        saveState();
+        saveState(true);
         closeGenericModal();
         renderPurchasesList();
-        openToast('فاکتور خرید ثبت شد.', 'success');
+        openToast('فاکتور خرید ثبت و همگام‌سازی شد.', 'success');
       } else if (genericModalMode === 'unit') {
+        const unitName = document.getElementById('gmUnitName').value.trim();
+        const debtVal = Number(document.getElementById('gmDebt').value) || 0;
         state.units.unshift({
           id: `u_${Date.now()}`,
-          name: document.getElementById('gmUnitName').value.trim(),
+          name: unitName,
+          title: unitName,
+          unitNumber: unitName,
           area: Number(document.getElementById('gmArea').value) || 1,
           residents: Number(document.getElementById('gmResidents').value) || 0,
-          debt: Number(document.getElementById('gmDebt').value) || 0,
+          debt: debtVal,
+          balance: debtVal,
           hasTenant: document.getElementById('gmHasTenant').checked,
           isVacant: document.getElementById('gmIsVacant').checked
         });
-        saveState();
+        saveState(true);
         closeGenericModal();
         renderUnitsList();
-        openToast('واحد ثبت شد.', 'success');
+        openToast('واحد ثبت و همگام‌سازی شد.', 'success');
       }
     }
 
     function chargeSmsCredit() {
       state.smsCredit += 1000000;
-      saveState();
+      saveState(true);
       renderSummaryCards();
       openToast('۱,۰۰۰,۰۰۰ ریال به اعتبار پیامک اضافه شد.', 'success');
     }
@@ -1322,9 +1496,9 @@
     function closeDetailModal() { document.getElementById('detailModal').classList.add('hidden'); }
 
     function openHelpModal() {
-      openDetailModal('راهنمای نسخه خام', `
+      openDetailModal('راهنمای نسخه متصل به فایربیس', `
         <p class="text-gray-600 leading-relaxed">
-          این نسخه بدون داده‌های پیش‌فرض راه‌اندازی شده است. از «تنظیمات ساختمان» نام و موجودی‌ها را وارد کنید و از تب «مدیریت واحدها» واحدهای خود را اضافه نمایید.
+          این پنل به دیتابیس فایربیس (<code class="text-xs">rahavard-members-new</code>) در مسیر <code class="text-xs">buildings/main_building</code> متصل است تا با پنل اعضا همگام باشد. از «تنظیمات ساختمان» نام و موجودی‌ها را وارد کنید و از تب «مدیریت واحدها» واحدهای خود را اضافه نمایید.
         </p>
       `);
     }
@@ -1332,7 +1506,7 @@
     function clearAllToZero() {
       localStorage.removeItem(STORAGE_KEY);
       state = structuredClone(ZERO_STATE);
-      saveState();
+      saveState(true);
       closeDrawer();
       renderDashboard();
       renderPaymentsList();
@@ -1352,11 +1526,8 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      renderDashboard();
-      renderPaymentsList();
-      renderPurchasesList();
-      renderUnitsList();
-      switchTab(state.activeTab || 'dashboard');
+      renderAllViews();
+      initFirebaseSync();
     });
   </script>
 </body>
