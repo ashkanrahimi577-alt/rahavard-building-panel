@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>پنل اعضا رهاورد | rahavard-members-new</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Vazirmatn', 'system-ui', 'sans-serif'] },
+          colors: {
+            member: {
+              dark: '#0B4635',
+              green: '#14532D',
+              amber: '#F59E0B',
+              cream: '#FAF7F0',
+              bg: '#F7F8F7'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    * { font-family: 'Vazirmatn', system-ui, -apple-system, sans-serif; }
+    body { background-color: #F7F8F7; color: #1F2937; overflow-x: hidden; }
+    .m-card { background: #fff; border: 1px solid #E5E7EB; border-radius: 1rem; box-shadow: 0 1px 3px rgba(15,23,42,.04); }
+    .m-cream { background: #FAF7F0; border: 1px solid #F1E5C9; border-radius: 1rem; }
+  </style>
+</head>
+<body class="pb-24 min-h-screen flex flex-col">
+
+  <!-- هدر بالا -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-gray-200">
+    <div class="max-w-3xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <button onclick="switchMemberScreen('profile')" type="button" class="relative w-10 h-10 rounded-full bg-amber-100 border border-amber-300 flex items-center justify-center font-bold text-member-dark">
+          👤
+          <span id="uiUnreadBadge" class="hidden -top-1 -right-1 absolute min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center">۰</span>
+        </button>
+        <button onclick="switchMemberScreen('messages')" type="button" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600">🔔</button>
+        <button onclick="switchMemberScreen('home')" type="button" class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-member-dark">🏠</button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="liveSyncBadge" class="px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-gray-100 text-gray-600">
+          در حال اتصال...
+        </span>
+        <button onclick="toggleDrawer(true)" type="button" class="w-10 h-10 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 flex items-center justify-center text-gray-700">☰</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-3xl w-full mx-auto px-3 sm:px-5 pt-4 space-y-4">
+
+    <!-- خانه -->
+    <section id="screen-home" class="m-screen space-y-4">
+      <div class="m-card p-4 space-y-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <h1 id="uiBuildingName" class="text-base sm:text-lg font-extrabold text-gray-900">ساختمان ثبت نشده</h1>
+            <p id="uiBuildingAddress" class="text-xs text-gray-500 mt-0.5">اتصال زنده با Firebase (rahavard-members-new)</p>
+          </div>
+          <span class="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold">واحد شما</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <div class="bg-gray-50 rounded-xl border p-3">
+            <div class="text-[11px] text-gray-500">واحد انتخابی</div>
+            <div id="uiFirstUnit" class="text-xs sm:text-sm font-extrabold text-gray-900 mt-0.5">—</div>
+          </div>
+          <div class="bg-gray-50 rounded-xl border p-3">
+            <div class="text-[11px] text-gray-500">تلفن واحد</div>
+            <div id="uiUnitPhone" class="text-xs sm:text-sm font-extrabold text-gray-900 mt-0.5">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-cream p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-extrabold text-gray-900">وضعیت حساب شما</h2>
+          <span id="uiDebtPill" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">۰ ریال</span>
+        </div>
+
+        <div class="bg-white rounded-2xl border p-4">
+          <div class="text-xs text-gray-500">مجموع بدهکاری</div>
+          <div id="uiTotalDebt" class="text-xl font-extrabold text-gray-900 mt-1">۰ ریال</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="switchMemberScreen('pay')" type="button" class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-sm">
+            پرداخت شارژ
+          </button>
+          <button onclick="openMemberPayModal()" type="button" class="w-full py-3 px-4 rounded-xl bg-white hover:bg-gray-50 border border-gray-300 text-gray-800 font-bold text-sm">
+            ثبت پرداخت خارج از برنامه
+          </button>
+        </div>
+      </div>
+
+      <!-- دسترسی سریع -->
+      <div class="m-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-extrabold text-gray-900">دسترسی سریع</h2>
+          <span class="text-[11px] text-gray-500">خدمات کاربردی</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <button onclick="switchMemberScreen('messages')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">📋</div>
+            <div class="text-[11px] font-bold">تابلو اعلانات</div>
+          </button>
+          <button onclick="switchMemberScreen('ledger')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">🧾</div>
+            <div class="text-[11px] font-bold">صورتحساب</div>
+          </button>
+          <button onclick="switchMemberScreen('pay')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">💳</div>
+            <div class="text-[11px] font-bold">پرداخت شارژ</div>
+          </button>
+          <button onclick="openQuickInfo('بیلان ساختمان', 'اطلاعات بیلان ساختمان به صورت زنده در دیتابیس همگام می‌شود.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">📊</div>
+            <div class="text-[11px] font-bold">بیلان ساختمان</div>
+          </button>
+          <button onclick="openQuickInfo('هزینه‌های ساختمان', 'لیست هزینه‌های عمومی و عمرانی در بخش گردش حساب و صورتحساب قابل مشاهده است.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">📉</div>
+            <div class="text-[11px] font-bold">هزینه‌های ساختمان</div>
+          </button>
+          <button onclick="openQuickInfo('نظرسنجی', 'در حال حاضر نظرسنجی فعالی ثبت نشده است.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">🗳️</div>
+            <div class="text-[11px] font-bold">نتیجه نظرسنجی</div>
+          </button>
+          <button onclick="openQuickInfo('قوانین ساختمان', 'قوانین داخلی ساختمان در این بخش نمایش داده می‌شود.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">📜</div>
+            <div class="text-[11px] font-bold">قوانین ساختمان</div>
+          </button>
+          <button onclick="openQuickInfo('گزارش خرابی', 'امکان ثبت گزارش خرابی بخش‌های مشاع فعال است.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">🛠️</div>
+            <div class="text-[11px] font-bold">گزارش خرابی</div>
+          </button>
+          <button onclick="openQuickInfo('کد موقت مهمان', 'کد ورود مهمان به صورت آزمایشی فعال است.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">🔑</div>
+            <div class="text-[11px] font-bold">کد موقت مهمان</div>
+          </button>
+          <button onclick="openQuickInfo('مشاوره بیمه', 'بخش مشاوره بیمه ساختمان فعال است.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">☂️</div>
+            <div class="text-[11px] font-bold">مشاوره بیمه</div>
+          </button>
+          <button onclick="openQuickInfo('بازارچه همساده‌ها', 'بخش بازارچه همساده‌ها فعال است.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">🏪</div>
+            <div class="text-[11px] font-bold">بازارچه</div>
+          </button>
+          <button onclick="openQuickInfo('رزرواسیون', 'بخش رزرواسیون فضاهای مشترک فعال است.')" type="button" class="p-3 rounded-2xl border hover:bg-gray-50 space-y-1">
+            <div class="text-base">📅</div>
+            <div class="text-[11px] font-bold">رزرواسیون</div>
+          </button>
+        </div>
+      </div>
+
+      <div class="m-cream p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-extrabold text-gray-900">واحدهای بدهکار</h2>
+          <span id="uiDebtorsCount" class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">۰</span>
+        </div>
+        <div id="uiDebtorsList" class="space-y-2"></div>
+      </div>
+
+      <div class="m-card p-4 space-y-2.5">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm sm:text-base font-extrabold text-gray-900">آخرین گردش حساب</h2>
+          <span id="uiTxCount" class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">۰ تراکنش</span>
+        </div>
+        <div id="uiTxList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- صورتحساب -->
+    <section id="screen-ledger" class="m-screen hidden space-y-4">
+      <div class="m-cream p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h1 class="text-base sm:text-lg font-extrabold text-gray-900">صورتحساب واحد</h1>
+          <button onclick="switchMemberScreen('home')" type="button" class="px-3 py-1.5 rounded-xl bg-white border text-xs font-bold">خانه</button>
+        </div>
+        <div class="bg-white rounded-2xl border p-4">
+          <div class="text-xs text-gray-500">مانده حساب</div>
+          <div id="uiLedgerDebt" class="text-xl font-extrabold text-gray-900 mt-1">۰ ریال</div>
+        </div>
+        <div id="uiLedgerTxList" class="space-y-2"></div>
+      </div>
+    </section>
+
+    <!-- پرداخت شارژ -->
+    <section id="screen-pay" class="m-screen hidden space-y-4">
+      <div class="m-cream p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h1 class="text-base sm:text-lg font-extrabold text-gray-900">پرداخت شارژ</h1>
+          <button onclick="switchMemberScreen('home')" type="button" class="px-3 py-1.5 rounded-xl bg-white border text-xs font-bold">خانه</button>
+        </div>
+
+        <div class="bg-white rounded-2xl border p-4 space-y-2">
+          <div class="text-xs text-gray-500">مجموع فاکتورهای انتخاب شده</div>
+          <div id="uiSelectedPayAmount" class="text-xl font-extrabold text-member-dark">۰ ریال</div>
+          <div class="flex items-center justify-between pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
+              <input id="selectAllInvoicesCheckbox" type="checkbox" onchange="toggleAllInvoices(this.checked)" class="w-4 h-4 accent-amber-500" />
+              <span>انتخاب همه موارد</span>
+            </label>
+            <button onclick="addTestInvoice()" type="button" class="px-2.5 py-1 rounded-lg border bg-gray-50 text-[11px] font-bold text-gray-700">
+              + افزودن فاکتور آزمایشی
+            </button>
+          </div>
+        </div>
+
+        <div id="uiInvoicesList" class="space-y-2"></div>
+
+        <input id="mPayNoteInput" type="text" placeholder="یادداشت پرداخت (اختیاری)" class="w-full px-3.5 py-2.5 rounded-xl border bg-white text-sm" />
+
+        <button onclick="submitSelectedInvoicesPayment()" type="button" class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-sm">
+          اقدام به پرداخت و ثبت در سرور
+        </button>
+      </div>
+    </section>
+
+    <!-- پروفایل کاربر -->
+    <section id="screen-profile" class="m-screen hidden space-y-4">
+      <div class="m-card p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h1 id="uiProfileName" class="text-base font-extrabold text-gray-900">کاربر مهمان</h1>
+            <p id="uiProfileUnitSub" class="text-xs text-gray-500 mt-0.5">اعتبار قابل استفاده: ۰ ریال</p>
+          </div>
+          <button onclick="switchMemberScreen('home')" type="button" class="px-3 py-1.5 rounded-xl border bg-gray-50 text-xs font-bold">خانه</button>
+        </div>
+      </div>
+
+      <div class="m-card p-4 space-y-2.5">
+        <h2 class="text-sm font-extrabold text-gray-900">مدیریت حساب</h2>
+
+        <button onclick="openProfileEditModal()" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right">
+          <div>
+            <div class="text-sm font-extrabold text-gray-900">ویرایش مشخصات</div>
+            <div class="text-xs text-gray-500 mt-0.5">نام، شماره همراه، واحد و تلفن واحد</div>
+          </div>
+          <span class="text-gray-500 font-bold">‹</span>
+        </button>
+
+        <button onclick="openSettingsModal()" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right">
+          <div>
+            <div class="text-sm font-extrabold text-gray-900">تنظیمات کاربر</div>
+            <div id="uiSettingsSummary" class="text-xs text-gray-500 mt-0.5">اعلان‌ها و ثبت خودکار دستگاه</div>
+          </div>
+          <span class="text-gray-500 font-bold">‹</span>
+        </button>
+
+        <button onclick="switchMemberScreen('devices')" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right">
+          <div>
+            <div class="text-sm font-extrabold text-gray-900">دستگاه‌های متصل</div>
+            <div id="uiDevicesSummary" class="text-xs text-gray-500 mt-0.5">۰ دستگاه ثبت شده</div>
+          </div>
+          <span class="text-gray-500 font-bold">‹</span>
+        </button>
+
+        <button onclick="openQuickInfo('فعالیت‌های من', 'لیست صورتجلسات نیازمند بررسی و فعالیت‌های ثبت‌شده شما در اینجا نمایش داده می‌شود.')" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right">
+          <div>
+            <div class="text-sm font-extrabold text-gray-900">فعالیت‌های من</div>
+            <div class="text-xs text-gray-500 mt-0.5">مشاهده صورتجلسات و ثبت نظر</div>
+          </div>
+          <span class="text-gray-500 font-bold">‹</span>
+        </button>
+
+        <button onclick="openQuickInfo('تاریخچه صورتجلسات', 'تاریخچه صورتجلسات مصوب و ثبت‌شده در این بخش نگهداری می‌شود.')" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right">
+          <div>
+            <div class="text-sm font-extrabold text-gray-900">تاریخچه صورتجلسات</div>
+            <div class="text-xs text-gray-500 mt-0.5">سوابق صورتجلسات ساختمان</div>
+          </div>
+          <span class="text-gray-500 font-bold">‹</span>
+        </button>
+      </div>
+
+      <div class="m-card p-4">
+        <button onclick="logoutCurrentSession()" type="button" class="w-full py-3 px-4 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-extrabold text-sm">
+          خروج از حساب کاربری (پایان نشست فعلی)
+        </button>
+      </div>
+    </section>
+
+    <!-- دستگاه‌های متصل -->
+    <section id="screen-devices" class="m-screen hidden space-y-4">
+      <div class="m-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold text-gray-900">دستگاه‌های متصل</h1>
+            <p class="text-xs text-gray-500 mt-0.5">مدیریت نشست‌ها و ثبت دستگاه فعلی</p>
+          </div>
+          <button onclick="switchMemberScreen('profile')" type="button" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-700">
+            بازگشت
+          </button>
+        </div>
+
+        <div class="m-cream p-3.5 flex items-center justify-between gap-3">
+          <div>
+            <div class="text-xs sm:text-sm font-extrabold text-gray-900">ثبت خودکار دستگاه فعلی</div>
+            <div id="uiCurrentDeviceHint" class="text-[11px] text-gray-600 mt-0.5">در حال بررسی مشخصات دستگاه...</div>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="autoRegisterDeviceToggle" type="checkbox" onchange="toggleAutoRegisterDevice(this.checked)" class="w-4 h-4 accent-emerald-800 rounded" />
+            <span class="text-xs font-extrabold text-gray-800">فعال</span>
+          </label>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <span id="uiDevicesCount" class="text-xs font-bold text-gray-600">۰ دستگاه</span>
+          <button onclick="registerCurrentDevice(true)" type="button" class="px-3 py-2 rounded-xl bg-member-dark text-white text-xs font-extrabold">
+            ثبت این دستگاه اکنون
+          </button>
+        </div>
+
+        <div id="uiDevicesList" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- پیام‌ها -->
+    <section id="screen-messages" class="m-screen hidden space-y-4">
+      <div class="m-card p-4 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <h1 class="text-base font-extrabold text-gray-900">پیام‌ها و یادآوری‌ها</h1>
+          <div class="flex items-center gap-2">
+            <button onclick="markAllRemindersRead()" type="button" class="px-3 py-1.5 rounded-xl bg-member-dark text-white text-xs font-bold">
+              همه را دیدم
+            </button>
+            <button onclick="addTestReminder()" type="button" class="px-3 py-1.5 rounded-xl border bg-gray-50 text-xs font-bold">
+              + پیام تست
+            </button>
+          </div>
+        </div>
+        <div id="uiRemindersList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- منوی کشویی -->
+  <div id="mDrawerBackdrop" onclick="toggleDrawer(false)" class="fixed inset-0 z-50 bg-black/40 hidden"></div>
+  <aside id="mDrawer" class="fixed top-0 bottom-0 right-0 z-50 w-72 bg-white shadow-2xl transform translate-x-full transition-transform duration-200 p-4 space-y-1.5 overflow-y-auto">
+    <div class="flex items-center justify-between pb-3 border-b">
+      <span class="font-extrabold text-sm">منوی پنل اعضا</span>
+      <button onclick="toggleDrawer(false)" type="button" class="w-8 h-8 rounded-full bg-gray-100 font-bold">✕</button>
+    </div>
+    <button onclick="switchMemberScreen('home'); toggleDrawer(false);" type="button" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-gray-50 text-sm font-bold">خانه</button>
+    <button onclick="switchMemberScreen('ledger'); toggleDrawer(false);" type="button" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-gray-50 text-sm font-bold">صورتحساب</button>
+    <button onclick="switchMemberScreen('pay'); toggleDrawer(false);" type="button" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-gray-50 text-sm font-bold">پرداخت شارژ</button>
+    <button onclick="openMemberPayModal(); toggleDrawer(false);" type="button" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-gray-50 text-sm font-bold">ثبت پرداختی</button>
+    <button onclick="switchMemberScreen('messages'); toggleDrawer(false);" type="button" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-gray-50 text-sm font-bold">پیام‌ها و اعلانات</button>
+    <button onclick="switchMemberScreen('profile'); toggleDrawer(false);" type="button" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-gray-50 text-sm font-bold">پروفایل کاربر</button>
+    <button onclick="switchMemberScreen('devices'); toggleDrawer(false);" type="button" class="w-full text-right px-3 py-2.5 rounded-xl hover:bg-gray-50 text-sm font-bold">دستگاه‌های متصل</button>
+  </aside>
+
+  <!-- نوار پایین -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 bg-white border-t border-gray-200 shadow-lg">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 h-16">
+      <button onclick="switchMemberScreen('ledger')" type="button" class="flex flex-col items-center justify-center text-xs font-bold text-gray-700">صورتحساب</button>
+      <button onclick="switchMemberScreen('home')" type="button" class="flex flex-col items-center justify-center text-xs font-extrabold text-member-dark">خانه</button>
+      <button onclick="switchMemberScreen('pay')" type="button" class="flex flex-col items-center justify-center text-xs font-bold text-gray-700">پرداخت شارژ</button>
+    </div>
+  </nav>
+
+  <!-- مودال ثبت پرداخت -->
+  <div id="mPayModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between border-b pb-2.5">
+        <h3 class="text-sm font-extrabold">ثبت پرداخت جدید</h3>
+        <button onclick="closeMemberPayModal()" type="button" class="w-8 h-8 rounded-full bg-gray-100 font-bold">✕</button>
+      </div>
+      <input id="mInputUnit" type="text" placeholder="نام واحد" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      <input id="mInputAmount" type="number" min="1" placeholder="مبلغ (ریال)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      <input id="mInputTitle" type="text" placeholder="عنوان پرداخت" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      <button onclick="sendPaymentToFirebase()" type="button" class="w-full py-2.5 rounded-xl bg-member-dark text-white text-sm font-extrabold">
+        ثبت و همگام‌سازی با سرور
+      </button>
+    </div>
+  </div>
+
+  <!-- مودال ویرایش مشخصات -->
+  <div id="mProfileModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between border-b pb-2.5">
+        <h3 class="text-sm font-extrabold">ویرایش مشخصات کاربر و واحد</h3>
+        <button onclick="closeProfileEditModal()" type="button" class="w-8 h-8 rounded-full bg-gray-100 font-bold">✕</button>
+      </div>
+      <input id="mEditUserName" type="text" placeholder="نام و نام خانوادگی" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      <input id="mEditUnitName" type="text" placeholder="نام واحد (مثلاً واحد ۲)" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      <input id="mEditUnitPhone" type="text" placeholder="تلفن واحد / موبایل" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      <input id="mEditBuildingName" type="text" placeholder="نام ساختمان" class="w-full px-3.5 py-2.5 rounded-xl border text-sm" />
+      <button onclick="saveProfileDetails()" type="button" class="w-full py-2.5 rounded-xl bg-member-dark text-white text-sm font-extrabold">
+        ذخیره مشخصات
+      </button>
+    </div>
+  </div>
+
+  <!-- مودال تنظیمات کاربر -->
+  <div id="mSettingsModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between border-b pb-2.5">
+        <h3 class="text-sm font-extrabold">تنظیمات کاربر</h3>
+        <button onclick="closeSettingsModal()" type="button" class="w-8 h-8 rounded-full bg-gray-100 font-bold">✕</button>
+      </div>
+      <label class="flex items-center justify-between p-3 rounded-xl border text-xs font-bold">
+        <span>دریافت اعلان‌های پیام و شارژ</span>
+        <input id="mSettingNotifications" type="checkbox" onchange="saveSettingsState()" class="w-4 h-4 accent-emerald-800" />
+      </label>
+      <label class="flex items-center justify-between p-3 rounded-xl border text-xs font-bold">
+        <span>ثبت خودکار دستگاه فعلی</span>
+        <input id="mSettingAutoDevice" type="checkbox" onchange="toggleAutoRegisterDevice(this.checked)" class="w-4 h-4 accent-emerald-800" />
+      </label>
+    </div>
+  </div>
+
+  <!-- مودال اطلاع‌رسانی سریع -->
+  <div id="mInfoModal" class="fixed inset-0 z-50 hidden bg-black/50 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl p-4 space-y-3">
+      <div class="flex items-center justify-between border-b pb-2.5">
+        <h3 id="mInfoTitle" class="text-sm font-extrabold">اطلاعات بخش</h3>
+        <button onclick="closeQuickInfo()" type="button" class="w-8 h-8 rounded-full bg-gray-100 font-bold">✕</button>
+      </div>
+      <p id="mInfoBody" class="text-xs text-gray-600 leading-6"></p>
+      <button onclick="closeQuickInfo()" type="button" class="w-full py-2.5 rounded-xl bg-gray-100 text-gray-800 text-xs font-extrabold">
+        بستن
+      </button>
+    </div>
+  </div>
+
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyAYtW6zkTkTiVDTHmB6MXgmPTC7f-zU17k",
+      authDomain: "rahavard-members-new.firebaseapp.com",
+      databaseURL: "https://rahavard-members-new-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "rahavard-members-new",
+      storageBucket: "rahavard-members-new.firebasestorage.app",
+      messagingSenderId: "756121249723",
+      appId: "1:756121249723:web:c46005fcdbba949a66069e"
+    };
+
+    const DB_NODE = "buildings/main_building";
+    const LOCAL_DEVICE_KEY = "rahavard_current_device_id";
+    const AUTO_REGISTER_KEY = "rahavard_auto_register_device";
+
+    let dbNodeRef = null;
+    let selectedInvoiceIds = [];
+
+    let memberState = {
+      buildingName: "ساختمان ثبت نشده",
+      buildingAddress: "اتصال زنده با Firebase (rahavard-members-new)",
+      userName: "کاربر مهمان",
+      unitName: "—",
+      unitPhone: "—",
+      credit: 0,
+      notificationsEnabled: true,
+      units: [],
+      invoices: [],
+      latestReceipts: [],
+      payments: [],
+      purchases: [],
+      reminders: [],
+      devices: []
+    };
+
+    function faNum(n) {
+      const d = ['۰','۱','۲','۳','۴','۵','۶','۷','۸','۹'];
+      return String(n).replace(/\d/g, x => d[Number(x)]);
+    }
+
+    function money(n) {
+      return `${faNum((Number(n) || 0).toLocaleString('en-US'))} ریال`;
+    }
+
+    function getOrCreateDeviceId() {
+      let id = localStorage.getItem(LOCAL_DEVICE_KEY);
+      if (!id) {
+        id = `dev_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        localStorage.setItem(LOCAL_DEVICE_KEY, id);
+      }
+      return id;
+    }
+
+    function detectCurrentDeviceInfo() {
+      const ua = navigator.userAgent || '';
+      const isMobile = /Android|iPhone|iPad|iPod|Mobile/i.test(ua);
+      const isTablet = /iPad|Tablet/i.test(ua);
+      const deviceType = isTablet ? 'تبلت' : (isMobile ? 'موبایل' : 'رایانه / دسکتاپ');
+
+      let browser = 'مرورگر وب';
+      if (/Edg\//i.test(ua)) browser = 'Edge';
+      else if (/OPR\//i.test(ua) || /Opera/i.test(ua)) browser = 'Opera';
+      else if (/Chrome\//i.test(ua) && !/Chromium/i.test(ua)) browser = 'Chrome';
+      else if (/Firefox\//i.test(ua)) browser = 'Firefox';
+      else if (/Safari\//i.test(ua) && !/Chrome\//i.test(ua)) browser = 'Safari';
+
+      let os = 'سیستم‌عامل ناشناس';
+      if (/Android/i.test(ua)) os = 'Android';
+      else if (/iPhone|iPad|iPod/i.test(ua)) os = 'iOS';
+      else if (/Windows/i.test(ua)) os = 'Windows';
+      else if (/Mac OS X/i.test(ua)) os = 'macOS';
+      else if (/Linux/i.test(ua)) os = 'Linux';
+
+      const now = new Date();
+      const lastActive = `${now.toLocaleDateString('fa-IR')} · ${now.toLocaleTimeString('fa-IR', { hour: '2-digit', minute: '2-digit' })}`;
+
+      return {
+        id: getOrCreateDeviceId(),
+        title: `${browser} روی ${os}`,
+        deviceType,
+        os,
+        browser,
+        lastActive
+      };
+    }
+
+    function isAutoRegisterEnabled() {
+      return localStorage.getItem(AUTO_REGISTER_KEY) === 'true';
+    }
+
+    async function syncStateToFirebase() {
+      if (dbNodeRef) {
+        await dbNodeRef.set(memberState);
+      }
+    }
+
+    async function registerCurrentDevice(showNotice = false) {
+      const info = detectCurrentDeviceInfo();
+      const currentList = Array.isArray(memberState.devices) ? [...memberState.devices] : [];
+      const idx = currentList.findIndex(d => d.id === info.id);
+
+      if (idx >= 0) {
+        currentList[idx] = { ...currentList[idx], ...info };
+      } else {
+        currentList.unshift(info);
+      }
+
+      memberState = { ...memberState, devices: currentList };
+      renderDevicesScreen();
+      await syncStateToFirebase();
+
+      if (showNotice) {
+        alert('این دستگاه با موفقیت ثبت شد.');
+      }
+    }
+
+    async function toggleAutoRegisterDevice(enabled) {
+      localStorage.setItem(AUTO_REGISTER_KEY, enabled ? 'true' : 'false');
+      const t1 = document.getElementById('autoRegisterDeviceToggle');
+      const t2 = document.getElementById('mSettingAutoDevice');
+      if (t1) t1.checked = enabled;
+      if (t2) t2.checked = enabled;
+      if (enabled) {
+        await registerCurrentDevice(false);
+      }
+    }
+
+    async function logoutDevice(deviceId) {
+      const currentList = Array.isArray(memberState.devices) ? memberState.devices : [];
+      const nextList = currentList.filter(d => d.id !== deviceId);
+      const isSelf = deviceId === getOrCreateDeviceId();
+
+      if (isSelf) {
+        await toggleAutoRegisterDevice(false);
+      }
+
+      memberState = { ...memberState, devices: nextList };
+      renderDevicesScreen();
+      await syncStateToFirebase();
+    }
+
+    async function logoutCurrentSession() {
+      await logoutDevice(getOrCreateDeviceId());
+      switchMemberScreen('home');
+      alert('نشست دستگاه فعلی بسته شد.');
+    }
+
+    function switchMemberScreen(name) {
+      document.querySelectorAll('.m-screen').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`screen-${name}`).classList.remove('hidden');
+      renderMemberScreen();
+    }
+
+    function toggleDrawer(open) {
+      document.getElementById('mDrawerBackdrop').classList.toggle('hidden', !open);
+      document.getElementById('mDrawer').classList.toggle('translate-x-full', !open);
+    }
+
+    function openMemberPayModal() { document.getElementById('mPayModal').classList.remove('hidden'); }
+    function closeMemberPayModal() { document.getElementById('mPayModal').classList.add('hidden'); }
+
+    function openProfileEditModal() {
+      document.getElementById('mEditUserName').value = memberState.userName || '';
+      document.getElementById('mEditUnitName').value = memberState.unitName || '';
+      document.getElementById('mEditUnitPhone').value = memberState.unitPhone || '';
+      document.getElementById('mEditBuildingName').value = memberState.buildingName || '';
+      document.getElementById('mProfileModal').classList.remove('hidden');
+    }
+    function closeProfileEditModal() { document.getElementById('mProfileModal').classList.add('hidden'); }
+
+    async function saveProfileDetails() {
+      memberState = {
+        ...memberState,
+        userName: document.getElementById('mEditUserName').value.trim() || 'کاربر مهمان',
+        unitName: document.getElementById('mEditUnitName').value.trim() || '—',
+        unitPhone: document.getElementById('mEditUnitPhone').value.trim() || '—',
+        buildingName: document.getElementById('mEditBuildingName').value.trim() || 'ساختمان ثبت نشده'
+      };
+      renderMemberScreen();
+      await syncStateToFirebase();
+      closeProfileEditModal();
+    }
+
+    function openSettingsModal() {
+      document.getElementById('mSettingNotifications').checked = memberState.notificationsEnabled !== false;
+      document.getElementById('mSettingAutoDevice').checked = isAutoRegisterEnabled();
+      document.getElementById('mSettingsModal').classList.remove('hidden');
+    }
+    function closeSettingsModal() { document.getElementById('mSettingsModal').classList.add('hidden'); }
+
+    async function saveSettingsState() {
+      memberState = {
+        ...memberState,
+        notificationsEnabled: document.getElementById('mSettingNotifications').checked
+      };
+      renderMemberScreen();
+      await syncStateToFirebase();
+    }
+
+    function openQuickInfo(title, body) {
+      document.getElementById('mInfoTitle').textContent = title;
+      document.getElementById('mInfoBody').textContent = body;
+      document.getElementById('mInfoModal').classList.remove('hidden');
+    }
+    function closeQuickInfo() { document.getElementById('mInfoModal').classList.add('hidden'); }
+
+    function toggleInvoiceSelection(id) {
+      if (selectedInvoiceIds.includes(id)) {
+        selectedInvoiceIds = selectedInvoiceIds.filter(x => x !== id);
+      } else {
+        selectedInvoiceIds.push(id);
+      }
+      renderInvoicesSection();
+    }
+
+    function toggleAllInvoices(checked) {
+      const invoices = Array.isArray(memberState.invoices) ? memberState.invoices : [];
+      selectedInvoiceIds = checked ? invoices.map(i => i.id) : [];
+      renderInvoicesSection();
+    }
+
+    async function addTestInvoice() {
+      const invoices = Array.isArray(memberState.invoices) ? [...memberState.invoices] : [];
+      const newInv = {
+        id: `inv_${Date.now()}`,
+        title: `شارژ ماهانه آزمایشی (${faNum(invoices.length + 1)})`,
+        amount: 2500000
+      };
+      invoices.push(newInv);
+      selectedInvoiceIds.push(newInv.id);
+      memberState = { ...memberState, invoices };
+      renderInvoicesSection();
+      await syncStateToFirebase();
+    }
+
+    async function submitSelectedInvoicesPayment() {
+      const invoices = Array.isArray(memberState.invoices) ? [...memberState.invoices] : [];
+      const chosen = invoices.filter(i => selectedInvoiceIds.includes(i.id));
+      const sum = chosen.reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+      if (!sum || sum <= 0) {
+        alert('لطفاً حداقل یک فاکتور را انتخاب کنید یا یک فاکتور آزمایشی بسازید.');
+        return;
+      }
+      const note = document.getElementById('mPayNoteInput').value.trim();
+      const remainingInvoices = invoices.filter(i => !selectedInvoiceIds.includes(i.id));
+      const nextReceipts = Array.isArray(memberState.latestReceipts) ? [...memberState.latestReceipts] : [];
+      nextReceipts.unshift({
+        id: `pay_${Date.now()}`,
+        unit: memberState.unitName || 'واحد',
+        title: note || chosen.map(c => c.title).join('، '),
+        method: 'پرداخت شارژ',
+        amount: sum
+      });
+      selectedInvoiceIds = [];
+      document.getElementById('mPayNoteInput').value = '';
+      memberState = { ...memberState, invoices: remainingInvoices, latestReceipts: nextReceipts };
+      renderMemberScreen();
+      await syncStateToFirebase();
+      alert('پرداخت با موفقیت ثبت شد.');
+    }
+
+    function renderInvoicesSection() {
+      const invoices = Array.isArray(memberState.invoices) ? memberState.invoices : [];
+      const chosenSum = invoices
+        .filter(i => selectedInvoiceIds.includes(i.id))
+        .reduce((acc, i) => acc + (Number(i.amount) || 0), 0);
+
+      document.getElementById('uiSelectedPayAmount').textContent = money(chosenSum);
+      const allBox = document.getElementById('selectAllInvoicesCheckbox');
+      if (allBox) allBox.checked = invoices.length > 0 && selectedInvoiceIds.length === invoices.length;
+
+      document.getElementById('uiInvoicesList').innerHTML = invoices.length
+        ? invoices.map(inv => {
+            const checked = selectedInvoiceIds.includes(inv.id);
+            return `
+              <label class="bg-white rounded-2xl border p-3 flex items-center justify-between gap-3 cursor-pointer">
+                <div class="flex items-center gap-2.5">
+                  <input type="checkbox" ${checked ? 'checked' : ''} onchange="toggleInvoiceSelection('${inv.id}')" class="w-4 h-4 accent-amber-500" />
+                  <span class="text-xs sm:text-sm font-extrabold text-gray-900">${inv.title}</span>
+                </div>
+                <span class="text-xs sm:text-sm font-extrabold text-amber-700">${money(inv.amount)}</span>
+              </label>
+            `;
+          }).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-3.5 text-center text-xs text-gray-500">فاکتور فعالی ثبت نشده است.</div>`;
+    }
+
+    async function addTestReminder() {
+      const reminders = Array.isArray(memberState.reminders) ? [...memberState.reminders] : [];
+      reminders.unshift({
+        id: `rem_${Date.now()}`,
+        title: `پیام آزمایشی سیستم (${faNum(reminders.length + 1)})`,
+        read: false
+      });
+      memberState = { ...memberState, reminders };
+      renderMemberScreen();
+      await syncStateToFirebase();
+    }
+
+    async function markAllRemindersRead() {
+      const reminders = (Array.isArray(memberState.reminders) ? memberState.reminders : []).map(r => ({ ...r, read: true }));
+      memberState = { ...memberState, reminders };
+      renderMemberScreen();
+      await syncStateToFirebase();
+    }
+
+    function renderDevicesScreen() {
+      const devices = Array.isArray(memberState.devices) ? memberState.devices : [];
+      const currentId = getOrCreateDeviceId();
+      const info = detectCurrentDeviceInfo();
+      const autoEnabled = isAutoRegisterEnabled();
+
+      const toggle = document.getElementById('autoRegisterDeviceToggle');
+      if (toggle) toggle.checked = autoEnabled;
+
+      const hint = document.getElementById('uiCurrentDeviceHint');
+      if (hint) hint.textContent = `${info.title} (${info.deviceType})`;
+
+      const summary = document.getElementById('uiDevicesSummary');
+      if (summary) summary.textContent = `${faNum(devices.length)} دستگاه ثبت شده`;
+
+      const countEl = document.getElementById('uiDevicesCount');
+      if (countEl) countEl.textContent = `${faNum(devices.length)} دستگاه`;
+
+      const listEl = document.getElementById('uiDevicesList');
+      if (!listEl) return;
+
+      listEl.innerHTML = devices.length
+        ? devices.map(d => {
+            const mine = d.id === currentId;
+            return `
+              <div class="bg-white rounded-2xl border p-3.5 flex items-center justify-between gap-3">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs sm:text-sm font-extrabold text-gray-900">${d.title || 'دستگاه'}</span>
+                    ${mine ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold">دستگاه فعلی</span>' : ''}
+                  </div>
+                  <div class="text-[11px] text-gray-500 mt-1">${d.deviceType || ''} · آخرین فعالیت: ${d.lastActive || '—'}</div>
+                </div>
+                <button onclick="logoutDevice('${d.id}')" type="button" class="shrink-0 px-3 py-1.5 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 text-xs font-extrabold">
+                  خروج از دستگاه
+                </button>
+              </div>
+            `;
+          }).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-4 text-center text-xs text-gray-500">هیچ دستگاهی ثبت نشده است.</div>`;
+    }
+
+    function renderMemberScreen() {
+      const units = Array.isArray(memberState.units) ? memberState.units : [];
+      const receipts = Array.isArray(memberState.latestReceipts) ? memberState.latestReceipts : [];
+      const reminders = Array.isArray(memberState.reminders) ? memberState.reminders : [];
+      const totalDebt = units.reduce((acc, u) => acc + (Number(u.debt) || 0), 0);
+      const debtors = units.filter(u => (Number(u.debt) || 0) > 0);
+      const unreadCount = reminders.filter(r => !r.read).length;
+
+      const badgeUnread = document.getElementById('uiUnreadBadge');
+      if (badgeUnread) {
+        badgeUnread.textContent = faNum(unreadCount);
+        badgeUnread.classList.toggle('hidden', unreadCount === 0);
+      }
+
+      document.getElementById('uiBuildingName').textContent = memberState.buildingName || 'ساختمان ثبت نشده';
+      document.getElementById('uiBuildingAddress').textContent = memberState.buildingAddress || 'اتصال زنده با Firebase (rahavard-members-new)';
+      document.getElementById('uiFirstUnit').textContent = memberState.unitName && memberState.unitName !== '—'
+        ? memberState.unitName
+        : (units[0] ? units[0].name : '—');
+      document.getElementById('uiUnitPhone').textContent = memberState.unitPhone || '—';
+
+      document.getElementById('uiTotalDebt').textContent = money(totalDebt);
+      document.getElementById('uiDebtPill').textContent = money(totalDebt);
+      document.getElementById('uiLedgerDebt').textContent = money(totalDebt);
+
+      document.getElementById('uiProfileName').textContent = memberState.userName || 'کاربر مهمان';
+      document.getElementById('uiProfileUnitSub').textContent = `اعتبار قابل استفاده: ${money(memberState.credit || 0)} · ${memberState.unitName || 'واحد'}`;
+      document.getElementById('uiSettingsSummary').textContent = `اعلان‌ها: ${memberState.notificationsEnabled !== false ? 'فعال' : 'غیرفعال'} · ثبت خودکار دستگاه: ${isAutoRegisterEnabled() ? 'فعال' : 'غیرفعال'}`;
+
+      document.getElementById('uiDebtorsCount').textContent = faNum(debtors.length);
+      document.getElementById('uiDebtorsList').innerHTML = debtors.length
+        ? debtors.map(u => `
+          <div class="bg-white rounded-2xl border p-3 flex items-center justify-between text-xs sm:text-sm">
+            <span class="font-extrabold">${u.name}</span>
+            <span class="font-extrabold text-amber-700">${money(u.debt)}</span>
+          </div>
+        `).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-3.5 text-center text-xs text-gray-500">واحد بدهکاری ثبت نشده است.</div>`;
+
+      document.getElementById('uiTxCount').textContent = `${faNum(receipts.length)} تراکنش`;
+      const txHtml = receipts.length
+        ? receipts.map(r => `
+          <div class="bg-white rounded-2xl border p-3 flex items-center justify-between text-xs sm:text-sm">
+            <div>
+              <div class="font-extrabold">${r.title || 'دریافتی'}</div>
+              <div class="text-[11px] text-gray-500">${r.unit || ''} · ${r.method || ''}</div>
+            </div>
+            <span class="font-extrabold text-emerald-700">${money(r.amount)}</span>
+          </div>
+        `).join('')
+        : `<div class="bg-white rounded-2xl border border-dashed p-3.5 text-center text-xs text-gray-500">تراکنشی ثبت نشده است.</div>`;
+
+      document.getElementById('uiTxList').innerHTML = txHtml;
+      document.getElementById('uiLedgerTxList').innerHTML = txHtml;
+
+      document.getElementById('uiRemindersList').innerHTML = reminders.length
+        ? reminders.map(rem => `
+          <div class="p-3 rounded-xl border ${rem.read ? 'bg-gray-50 text-gray-600' : 'bg-amber-50/70 border-amber-200 text-gray-900'} flex items-center justify-between gap-2 font-bold">
+            <span>${rem.title}</span>
+            <span class="text-[10px] px-2 py-0.5 rounded-full ${rem.read ? 'bg-gray-200 text-gray-700' : 'bg-amber-200 text-amber-900'}">${rem.read ? 'خوانده شده' : 'جدید'}</span>
+          </div>
+        `).join('')
+        : `<div class="text-gray-500">یادآوری ثبت نشده است.</div>`;
+
+      renderInvoicesSection();
+      renderDevicesScreen();
+    }
+
+    async function sendPaymentToFirebase() {
+      const unit = document.getElementById('mInputUnit').value.trim() || memberState.unitName || 'واحد';
+      const amount = Number(document.getElementById('mInputAmount').value);
+      const title = document.getElementById('mInputTitle').value.trim() || 'پرداخت از پنل اعضا';
+
+      if (!amount || amount <= 0) {
+        alert('لطفاً مبلغ معتبر وارد کنید.');
+        return;
+      }
+
+      const nextReceipts = Array.isArray(memberState.latestReceipts) ? [...memberState.latestReceipts] : [];
+      nextReceipts.unshift({
+        id: `pay_${Date.now()}`,
+        unit,
+        title,
+        method: 'پنل اعضا',
+        amount
+      });
+
+      memberState = { ...memberState, latestReceipts: nextReceipts };
+      renderMemberScreen();
+      await syncStateToFirebase();
+
+      document.getElementById('mInputUnit').value = '';
+      document.getElementById('mInputAmount').value = '';
+      document.getElementById('mInputTitle').value = '';
+      closeMemberPayModal();
+      alert('پرداخت ثبت و ارسال شد.');
+    }
+
+    function connectFirebase() {
+      const badge = document.getElementById('liveSyncBadge');
+      try {
+        if (!firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
+        dbNodeRef = firebase.database().ref(DB_NODE);
+
+        dbNodeRef.on('value', async (snap) => {
+          badge.textContent = 'متصل به Firebase';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-emerald-100 text-emerald-800';
+          if (snap.exists() && snap.val()) {
+            memberState = { ...memberState, ...snap.val() };
+            renderMemberScreen();
+          }
+          if (isAutoRegisterEnabled()) {
+            await registerCurrentDevice(false);
+          }
+        }, () => {
+          badge.textContent = 'خطا در اتصال';
+          badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-red-100 text-red-700';
+        });
+      } catch (e) {
+        badge.textContent = 'خطا در تنظیمات';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-red-100 text-red-700';
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderMemberScreen();
+      connectFirebase();
+    });
+  </script>
+</body>
+</html>
