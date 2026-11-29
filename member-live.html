@@ -49,9 +49,9 @@
 </head>
 <body class="pb-24 lg:pb-10 min-h-screen flex flex-col">
 
-  <!-- هدر بالایی مخصوص پنل اعضا -->
+  <!-- هدر بالایی ثابت -->
   <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-gray-200 shadow-xs">
-    <div class="max-w-5xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
       <div class="flex items-center gap-1.5 sm:gap-2.5">
         <button onclick="openDrawer()" type="button" aria-label="منوی اصلی"
           class="w-10 h-10 rounded-full border border-gray-200 bg-gray-50 hover:bg-gray-100 active:scale-95 flex items-center justify-center text-gray-700 transition">
@@ -68,7 +68,7 @@
           <span id="headerUnreadBadge" class="hidden -top-1 -right-1 absolute min-w-4 h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold flex items-center justify-center">۰</span>
         </button>
 
-        <button onclick="openHelpModal()" type="button" title="راهنمای پنل اعضا"
+        <button onclick="openHelpModal()" type="button" title="راهنما"
           class="w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9"/>
@@ -77,7 +77,7 @@
           </svg>
         </button>
 
-        <button onclick="switchMemberTab('messages')" type="button" title="پیام‌ها و اعلانات"
+        <button onclick="switchMemberTab('messages')" type="button" title="اعلان‌ها و یادآوری‌ها"
           class="relative w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center text-gray-600 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.4-1.4A2 2 0 0118 14.2V11a6 6 0 10-12 0v3.2a2 2 0 01-.6 1.4L4 17h5m6 0a3 3 0 11-6 0h6z"/>
@@ -119,9 +119,9 @@
       </div>
     </div>
 
-    <!-- ناوبری تب‌های دسکتاپ مخصوص اعضا -->
+    <!-- ناوبری تب‌های اصلی در دسکتاپ -->
     <div class="hidden lg:block bg-gray-50/90 border-t border-gray-100">
-      <div class="max-w-5xl mx-auto px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
+      <div class="max-w-7xl mx-auto px-6 flex items-center gap-1 overflow-x-auto no-scrollbar">
         <button data-member-tab="home" onclick="switchMemberTab('home')"
           class="m-tab-btn px-4 py-2.5 text-sm font-bold border-b-2 border-brand-dark text-brand-dark transition whitespace-nowrap">
           خانه
@@ -146,11 +146,15 @@
           class="m-tab-btn px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-gray-600 hover:text-gray-900 transition whitespace-nowrap">
           دستگاه‌های متصل
         </button>
+        <button onclick="openMemberPayModal()" type="button"
+          class="px-4 py-2.5 text-sm font-medium border-b-2 border-transparent text-amber-700 hover:text-amber-900 transition whitespace-nowrap">
+          + ثبت دریافتی جدید
+        </button>
       </div>
     </div>
   </header>
 
-  <main class="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 pt-4 space-y-4">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 pt-4 space-y-4">
 
     <!-- بخش ۱: خانه عضو -->
     <section id="view-home" class="member-view space-y-4 animate-fade-in">
@@ -167,52 +171,54 @@
         </div>
       </div>
 
-      <!-- اطلاعات واحد انتخابی -->
-      <div class="rahavard-card p-4 grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div class="bg-gray-50 rounded-2xl border border-gray-200 p-3.5">
-          <div class="text-xs text-gray-500">واحد انتخابی</div>
-          <div id="uiSelectedUnitName" class="text-sm font-extrabold text-gray-900 mt-1">—</div>
+      <!-- کارت‌های خلاصه مخصوص حساب عضو (بدون موجودی صندوق و بانک مدیریت) -->
+      <div class="rahavard-cream-box p-4 sm:p-5 space-y-3.5">
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-300/70 flex items-center justify-center text-amber-600 shrink-0 text-xl">
+            📈
+          </div>
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-gray-900">خلاصه وضعیت حساب شما</h2>
+            <p class="text-xs text-gray-600">وضعیت بدهی، واحد انتخابی و اعتبار قابل استفاده شما.</p>
+          </div>
         </div>
-        <div class="bg-gray-50 rounded-2xl border border-gray-200 p-3.5">
-          <div class="text-xs text-gray-500">تلفن واحد</div>
-          <div id="uiSelectedUnitPhone" class="text-sm font-extrabold text-gray-900 mt-1">—</div>
-        </div>
-        <div class="bg-gray-50 rounded-2xl border border-gray-200 p-3.5">
-          <div class="text-xs text-gray-500">اعتبار قابل استفاده</div>
-          <div id="uiAvailableCredit" class="text-sm font-extrabold text-emerald-700 mt-1">۰ ریال</div>
-        </div>
-      </div>
 
-      <!-- تابلو اعلانات ساختمان -->
-      <div class="rahavard-cream-box p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5">
-            <span class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300/70 flex items-center justify-center text-amber-700 text-lg">📢</span>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div class="bg-white rounded-2xl border border-gray-200 border-r-4 border-r-amber-500 p-4 flex flex-col justify-between gap-2">
             <div>
-              <h2 class="text-sm sm:text-base font-extrabold text-gray-900">تابلو اعلانات ساختمان</h2>
-              <p class="text-xs text-gray-600">اطلاعیه‌های منتشرشده از طرف مدیریت</p>
+              <div class="text-xs text-gray-500 font-medium">بدهی واحدها</div>
+              <div id="uiTotalDebt" class="text-base sm:text-lg font-extrabold text-amber-600 mt-1">۰ ریال</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">به‌روزرسانی زنده</div>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="switchMemberTab('ledger')" type="button" class="text-xs font-extrabold text-brand-dark hover:underline">مشاهده ←</button>
             </div>
           </div>
-          <button onclick="switchMemberTab('messages')" type="button" class="text-xs font-extrabold text-brand-dark hover:underline">
-            همه پیام‌ها ←
-          </button>
-        </div>
-        <div id="uiHomeAnnouncementsList" class="space-y-2"></div>
-      </div>
 
-      <!-- وضعیت حساب عضو و دکمه‌های پرداخت -->
-      <div class="rahavard-cream-box p-4 sm:p-5 space-y-3.5">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm sm:text-base font-extrabold text-gray-900">وضعیت حساب و بدهکاری واحدها</h2>
-          <span id="uiDebtBadge" class="px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">۰ ریال</span>
+          <div class="bg-white rounded-2xl border border-gray-200 border-r-4 border-r-emerald-600 p-4 flex flex-col justify-between gap-2">
+            <div>
+              <div class="text-xs text-gray-500 font-medium">واحد انتخابی و تلفن</div>
+              <div id="uiSelectedUnitName" class="text-base sm:text-lg font-extrabold text-emerald-700 mt-1">—</div>
+              <div id="uiSelectedUnitPhone" class="text-[11px] text-gray-500 mt-0.5">—</div>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="openProfileEditModal()" type="button" class="text-xs font-extrabold text-brand-dark hover:underline">ویرایش ←</button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-gray-200 border-r-4 border-r-blue-800 p-4 flex flex-col justify-between gap-2">
+            <div>
+              <div class="text-xs text-gray-500 font-medium">اعتبار قابل استفاده</div>
+              <div id="uiAvailableCredit" class="text-base sm:text-lg font-extrabold text-blue-900 mt-1">۰ ریال</div>
+              <div class="text-[11px] text-gray-400 mt-0.5">آماده تسویه شارژ</div>
+            </div>
+            <div class="flex justify-end">
+              <button onclick="switchMemberTab('pay')" type="button" class="text-xs font-extrabold text-brand-dark hover:underline">پرداخت شارژ ←</button>
+            </div>
+          </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-gray-200 p-4">
-          <div class="text-xs text-gray-500">بدهی کل ثبت‌شده واحدها</div>
-          <div id="uiTotalDebt" class="text-xl sm:text-2xl font-extrabold text-gray-900 mt-1">۰ ریال</div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
           <button onclick="switchMemberTab('pay')" type="button"
             class="w-full py-3 px-4 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-sm transition">
             پرداخت شارژ و فاکتورها
@@ -224,319 +230,11 @@
         </div>
       </div>
 
-      <!-- واحدهای بدهکار -->
+      <!-- تابلو اعلانات ساختمان -->
       <div class="rahavard-cream-box p-4 sm:p-5 space-y-3">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm sm:text-base font-extrabold text-gray-900">واحدهای بدهکار</h2>
-          <span id="uiDebtorsCount" class="px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold">۰</span>
-        </div>
-        <div id="uiDebtorsList" class="space-y-2"></div>
-      </div>
-
-      <!-- آخرین گردش حساب -->
-      <div class="rahavard-card p-4 sm:p-5 space-y-3">
-        <div class="flex items-center justify-between gap-2">
-          <h2 class="text-sm sm:text-base font-extrabold text-gray-900">آخرین گردش حساب و دریافتی‌ها</h2>
-          <span id="uiTxCount" class="px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-700 text-xs font-bold">۰ تراکنش</span>
-        </div>
-        <div id="uiHomeTxList" class="space-y-2"></div>
-      </div>
-    </section>
-
-    <!-- بخش ۲: صورتحساب -->
-    <section id="view-ledger" class="member-view hidden space-y-4 animate-fade-in">
-      <div class="rahavard-cream-box p-4 sm:p-5 space-y-3.5">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h1 class="text-lg sm:text-xl font-extrabold text-gray-900">صورتحساب و گردش تراکنش‌ها</h1>
-            <p class="text-xs text-gray-600 mt-0.5">مشاهده مانده حساب و فهرست پرداخت‌ها و شارژهای ثبت‌شده</p>
-          </div>
-          <button onclick="switchMemberTab('home')" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold text-gray-700">
-            بازگشت به خانه
-          </button>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-gray-200 p-4">
-          <div class="text-xs text-gray-500">مانده حساب واحدها</div>
-          <div id="uiLedgerBalance" class="text-xl font-extrabold text-gray-900 mt-1">۰ ریال</div>
-        </div>
-
-        <div id="uiLedgerTxList" class="space-y-2"></div>
-      </div>
-    </section>
-
-    <!-- بخش ۳: پرداخت شارژ -->
-    <section id="view-pay" class="member-view hidden space-y-4 animate-fade-in">
-      <div class="rahavard-cream-box p-4 sm:p-5 space-y-3.5">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h1 class="text-lg sm:text-xl font-extrabold text-gray-900">پرداخت شارژ و فاکتورها</h1>
-            <p class="text-xs text-gray-600 mt-0.5">فاکتورهای صادرشده را انتخاب و تسویه کنید</p>
-          </div>
-          <button onclick="switchMemberTab('home')" type="button" class="px-3.5 py-2 rounded-xl bg-white border border-gray-200 text-xs font-bold text-gray-700">
-            بازگشت به خانه
-          </button>
-        </div>
-
-        <div class="bg-white rounded-2xl border border-gray-200 p-4 space-y-2.5">
-          <div class="text-xs text-gray-500">مجموع فاکتورهای انتخاب‌شده</div>
-          <div id="uiSelectedInvoicesSum" class="text-xl font-extrabold text-brand-dark">۰ ریال</div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-            <label class="inline-flex items-center gap-2 text-xs font-bold text-gray-700 cursor-pointer">
-              <input id="selectAllInvoicesBox" type="checkbox" onchange="toggleAllInvoices(this.checked)" class="w-4 h-4 accent-amber-500 rounded" />
-              <span>انتخاب همه فاکتورها</span>
-            </label>
-            <button onclick="addDemoInvoice()" type="button" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-gray-700">
-              + افزودن فاکتور آزمایشی
-            </button>
-          </div>
-        </div>
-
-        <div id="uiInvoicesList" class="space-y-2"></div>
-
-        <input id="payNoteInput" type="text" placeholder="یادداشت یا توضیحات پرداخت (اختیاری)"
-          class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white text-sm" />
-
-        <button onclick="paySelectedInvoices()" type="button"
-          class="w-full py-3 rounded-xl bg-amber-400 hover:bg-amber-500 text-gray-900 font-extrabold text-sm transition">
-          ثبت و تسویه فاکتورهای انتخاب‌شده
-        </button>
-      </div>
-    </section>
-
-    <!-- بخش ۴: پیام‌ها و اعلانات -->
-    <section id="view-messages" class="member-view hidden space-y-4 animate-fade-in">
-      <div class="rahavard-card p-4 sm:p-5 space-y-3.5">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h1 class="text-lg font-extrabold text-gray-900">پیام‌ها و اعلانات</h1>
-            <p class="text-xs text-gray-500 mt-0.5">اطلاعیه‌های مدیریت و یادآوری‌های سیستم</p>
-          </div>
-          <div class="flex items-center gap-2">
-            <button onclick="markAllMessagesRead()" type="button" class="px-3 py-1.5 rounded-xl bg-brand-dark text-white text-xs font-bold">
-              همه را خواندم
-            </button>
-            <button onclick="addDemoReminder()" type="button" class="px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-700">
-              + پیام آزمایشی
-            </button>
-          </div>
-        </div>
-        <div id="uiMessagesList" class="space-y-2 text-xs"></div>
-      </div>
-    </section>
-
-    <!-- بخش ۵: پروفایل کاربر -->
-    <section id="view-profile" class="member-view hidden space-y-4 animate-fade-in">
-      <div class="rahavard-card p-4 sm:p-5 flex items-center justify-between gap-3">
-        <div>
-          <h1 id="uiProfileName" class="text-lg font-extrabold text-gray-900">کاربر مهمان</h1>
-          <p id="uiProfileSubtitle" class="text-xs text-gray-500 mt-0.5">اعتبار قابل استفاده: ۰ ریال</p>
-        </div>
-        <button onclick="switchMemberTab('home')" type="button" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-700">
-          خانه
-        </button>
-      </div>
-
-      <div class="rahavard-card p-4 sm:p-5 space-y-2.5">
-        <h2 class="text-sm font-extrabold text-gray-900">مدیریت حساب</h2>
-
-        <button onclick="openProfileEditModal()" type="button"
-          class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right transition">
-          <div>
-            <div class="text-sm font-extrabold text-gray-900">ویرایش مشخصات</div>
-            <div class="text-xs text-gray-500 mt-0.5">نام، واحد، تلفن واحد و نام ساختمان</div>
-          </div>
-          <span class="text-gray-500 font-bold">‹</span>
-        </button>
-
-        <button onclick="openSettingsModal()" type="button"
-          class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right transition">
-          <div>
-            <div class="text-sm font-extrabold text-gray-900">تنظیمات کاربر</div>
-            <div id="uiSettingsSummary" class="text-xs text-gray-500 mt-0.5">اعلان‌ها و ثبت خودکار دستگاه</div>
-          </div>
-          <span class="text-gray-500 font-bold">‹</span>
-        </button>
-
-        <button onclick="switchMemberTab('devices')" type="button"
-          class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-gray-200 hover:bg-gray-50 text-right transition">
-          <div>
-            <div class="text-sm font-extrabold text-gray-900">دستگاه‌های متصل</div>
-            <div id="uiDevicesSummary" class="text-xs text-gray-500 mt-0.5">ثبت خودکار نشست‌ها</div>
-          </div>
-          <span class="text-gray-500 font-bold">‹</span>
-        </button>
-      </div>
-
-      <div class="rahavard-card p-4">
-        <button onclick="closeCurrentSession()" type="button"
-          class="w-full py-3 px-4 rounded-xl border border-red-200 bg-red-50 hover:bg-red-100 text-red-700 font-extrabold text-sm transition">
-          خروج از حساب کاربری (پایان نشست فعلی)
-        </button>
-      </div>
-    </section>
-
-    <!-- بخش ۶: دستگاه‌های متصل (کاملاً خودکار) -->
-    <section id="view-devices" class="member-view hidden space-y-4 animate-fade-in">
-      <div class="rahavard-card p-4 sm:p-5 space-y-3.5">
-        <div class="flex items-center justify-between gap-2">
-          <div>
-            <h1 class="text-lg font-extrabold text-gray-900">دستگاه‌های متصل</h1>
-            <p class="text-xs text-gray-500 mt-0.5">نشست دستگاه‌ها به‌صورت خودکار شناسایی و ثبت می‌شود</p>
-          </div>
-          <button onclick="switchMemberTab('profile')" type="button" class="px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 text-xs font-bold text-gray-700">
-            بازگشت
-          </button>
-        </div>
-
-        <div class="rahavard-cream-box p-3.5 flex items-center justify-between gap-3">
-          <div>
-            <div class="text-xs sm:text-sm font-extrabold text-gray-900">وضعیت ثبت خودکار دستگاه</div>
-            <div id="uiCurrentDeviceInfo" class="text-[11px] text-gray-600 mt-0.5">در حال تشخیص خودکار دستگاه...</div>
-          </div>
-          <span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 text-[11px] font-extrabold shrink-0">
-            خودکار فعال
-          </span>
-        </div>
-
-        <div id="uiDevicesCount" class="text-xs font-bold text-gray-600">۰ دستگاه</div>
-        <div id="uiDevicesList" class="space-y-2.5"></div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- منوی کشویی -->
-  <div id="drawerBackdrop" onclick="closeDrawer()" class="fixed inset-0 z-50 bg-black/40 hidden"></div>
-  <aside id="sideDrawer"
-    class="fixed top-0 right-0 bottom-0 z-50 w-72 sm:w-80 bg-white shadow-2xl transform translate-x-full transition-transform duration-200 flex flex-col">
-    <div class="p-4 bg-brand-dark text-white flex items-center justify-between">
-      <div>
-        <div class="text-xs text-emerald-200">پنل اعضا رهاورد</div>
-        <div id="drawerBuildingName" class="text-base font-extrabold mt-0.5">مجتمع مسکونی آزمایشی</div>
-      </div>
-      <button onclick="closeDrawer()" type="button" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 flex items-center justify-center">✕</button>
-    </div>
-    <div class="flex-1 overflow-y-auto p-3 space-y-1">
-      <button onclick="switchMemberTab('home'); closeDrawer()" type="button" class="w-full text-right px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-sm font-bold text-gray-800">🏠 خانه</button>
-      <button onclick="switchMemberTab('ledger'); closeDrawer()" type="button" class="w-full text-right px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-sm font-bold text-gray-800">📄 صورتحساب</button>
-      <button onclick="switchMemberTab('pay'); closeDrawer()" type="button" class="w-full text-right px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-sm font-bold text-gray-800">💳 پرداخت شارژ</button>
-      <button onclick="closeDrawer(); openMemberPayModal()" type="button" class="w-full text-right px-3.5 py-2.5 rounded-xl hover:bg-amber-50 text-sm font-bold text-amber-800">💸 ثبت پرداختی</button>
-      <button onclick="switchMemberTab('messages'); closeDrawer()" type="button" class="w-full text-right px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-sm font-bold text-gray-800">🔔 پیام‌ها و اعلانات</button>
-      <button onclick="switchMemberTab('profile'); closeDrawer()" type="button" class="w-full text-right px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-sm font-bold text-gray-800">👤 پروفایل کاربر</button>
-      <button onclick="switchMemberTab('devices'); closeDrawer()" type="button" class="w-full text-right px-3.5 py-2.5 rounded-xl hover:bg-emerald-50 text-sm font-bold text-gray-800">📱 دستگاه‌های متصل</button>
-    </div>
-  </aside>
-
-  <!-- نوار پایین ۳ دکمه‌ای مخصوص اعضا -->
-  <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-gray-200 shadow-lg">
-    <div class="grid grid-cols-3 h-16">
-      <button data-m-mobile="ledger" onclick="switchMemberTab('ledger')" type="button" class="m-mobile-btn flex flex-col items-center justify-center gap-1 text-gray-600 hover:text-brand-dark">
-        <span class="text-base">📄</span>
-        <span class="text-[11px] font-bold">صورتحساب</span>
-      </button>
-      <button data-m-mobile="home" onclick="switchMemberTab('home')" type="button" class="m-mobile-btn flex flex-col items-center justify-center gap-1 text-brand-dark bg-emerald-50/70">
-        <span class="text-base">🏠</span>
-        <span class="text-[11px] font-extrabold">خانه</span>
-      </button>
-      <button data-m-mobile="pay" onclick="switchMemberTab('pay')" type="button" class="m-mobile-btn flex flex-col items-center justify-center gap-1 text-gray-600 hover:text-brand-dark">
-        <span class="text-base">💳</span>
-        <span class="text-[11px] font-bold">پرداخت شارژ</span>
-      </button>
-    </div>
-  </nav>
-
-  <!-- مودال ثبت پرداختی -->
-  <div id="memberPayModal" class="fixed inset-0 z-50 hidden bg-black/50 overflow-y-auto">
-    <div class="min-h-screen flex items-center justify-center p-3 sm:p-4">
-      <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden animate-fade-in">
-        <div class="px-4 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-gray-900">ثبت پرداخت جدید</h3>
-          <button onclick="closeMemberPayModal()" type="button" class="w-8 h-8 rounded-full hover:bg-gray-200 flex items-center justify-center text-gray-600 font-bold">✕</button>
-        </div>
-        <div class="p-4 space-y-3">
-          <input id="mPayUnit" type="text" placeholder="نام یا شماره واحد" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
-          <input id="mPayAmount" type="number" min="1" placeholder="مبلغ (ریال)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
-          <input id="mPayTitle" type="text" placeholder="عنوان یا بابت پرداخت" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
-          <button onclick="submitMemberPayment()" type="button" class="w-full py-2.5 rounded-xl bg-brand-dark hover:bg-brand-green text-white text-sm font-extrabold transition">
-            ثبت و همگام‌سازی
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- مودال ویرایش پروفایل -->
-  <div id="profileEditModal" class="fixed inset-0 z-50 hidden bg-black/50 overflow-y-auto">
-    <div class="min-h-screen flex items-center justify-center p-3 sm:p-4">
-      <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden animate-fade-in">
-        <div class="px-4 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-gray-900">ویرایش مشخصات کاربر</h3>
-          <button onclick="closeProfileEditModal()" type="button" class="w-8 h-8 rounded-full hover:bg-gray-200 flex items-center justify-center text-gray-600 font-bold">✕</button>
-        </div>
-        <div class="p-4 space-y-3">
-          <input id="editUserName" type="text" placeholder="نام و نام خانوادگی" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
-          <input id="editUnitName" type="text" placeholder="نام واحد (مثلاً واحد ۱)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
-          <input id="editUnitPhone" type="text" placeholder="تلفن واحد / موبایل" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
-          <input id="editBuildingName" type="text" placeholder="نام ساختمان" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 text-sm" />
-          <button onclick="saveProfileEdit()" type="button" class="w-full py-2.5 rounded-xl bg-brand-dark hover:bg-brand-green text-white text-sm font-extrabold transition">
-            ذخیره مشخصات
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- مودال تنظیمات -->
-  <div id="settingsModal" class="fixed inset-0 z-50 hidden bg-black/50 overflow-y-auto">
-    <div class="min-h-screen flex items-center justify-center p-3 sm:p-4">
-      <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden animate-fade-in">
-        <div class="px-4 py-3.5 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-gray-900">تنظیمات کاربر</h3>
-          <button onclick="closeSettingsModal()" type="button" class="w-8 h-8 rounded-full hover:bg-gray-200 flex items-center justify-center text-gray-600 font-bold">✕</button>
-        </div>
-        <div class="p-4 space-y-3">
-          <label class="flex items-center justify-between p-3 rounded-xl border border-gray-200 text-xs sm:text-sm font-bold text-gray-800 cursor-pointer">
-            <span>دریافت اعلان‌های پیام و شارژ</span>
-            <input id="settingNotifCheck" type="checkbox" onchange="saveSettings()" class="w-4 h-4 accent-brand-dark rounded" />
-          </label>
-          <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-900 flex items-center justify-between">
-            <span>ثبت خودکار نشست دستگاه</span>
-            <span>همیشه فعال</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- مودال راهنما -->
-  <div id="helpModal" class="fixed inset-0 z-50 hidden bg-black/50 overflow-y-auto">
-    <div class="min-h-screen flex items-center justify-center p-3 sm:p-4">
-      <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border border-gray-200 overflow-hidden animate-fade-in">
-        <div class="px-4 py-3.5 bg-brand-cream border-b border-amber-200 flex items-center justify-between">
-          <h3 class="text-base font-extrabold text-gray-900">راهنمای پنل اعضا</h3>
-          <button onclick="closeHelpModal()" type="button" class="w-8 h-8 rounded-full bg-white hover:bg-gray-100 flex items-center justify-center text-gray-700 font-bold">✕</button>
-        </div>
-        <div class="p-4 text-xs sm:text-sm text-gray-600 leading-relaxed space-y-2">
-          <p>در این پنل می‌توانید وضعیت حساب، صورتحساب، فاکتورها و اعلانات ساختمان را به‌صورت زنده مشاهده و شارژ را پرداخت کنید.</p>
-          <p>نشست دستگاه شما به‌صورت خودکار شناسایی و ثبت می‌شود.</p>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="toastContainer" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 space-y-2 w-[92%] max-w-md pointer-events-none"></div>
-
-  <script>
-    const FB_DB_URL = 'https://rahavard-members-new-default-rtdb.asia-southeast1.firebasedatabase.app';
-    const FB_PATH = 'buildings/main_building';
-    const DEVICE_STORAGE_KEY = 'rahavard_auto_device_id_v1';
-
-    let dbRef = null;
-    let isApplyingRemote = false;
-    let selectedInvoiceIds = [];
-
-    let memberState = {
-      buildingName: 'مجتمع مسکونی آزمایشی',
-      buildingAddress: 'همگام‌سازی زنده با پنل مدیریت ساختمان',
-      userName: 'کاربر مهمان',
+          <div class="flex items-center gap-3">
+            <span class="w-11 h-11 rounded-2xl bg-amber-100 border border-amber-300/70 flex items-center justify-center text-amber-700 text-xl shrink-0">📢</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-gray-900">تابلو اعلانات ساختمان</h2>
+              <p class="text-xs text-gray-600">اطلاعیه‌های منتشرشده از طرف مدیریت ساختمان</
